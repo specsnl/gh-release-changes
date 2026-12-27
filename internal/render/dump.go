@@ -238,7 +238,7 @@ func (d *dumper) releaseItems(items []changes.Item) {
 		d.b.WriteString("  * ")
 
 		if item.Breaking {
-			d.b.WriteString(BreakingMarker)
+			d.b.WriteString(changes.BreakingMarker)
 		}
 
 		fmt.Fprintf(&d.b, "%s by @%s in %s\n", item.Title, item.Author, item.URL)

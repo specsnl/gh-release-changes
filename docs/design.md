@@ -33,9 +33,10 @@ The design was first discussed in `specsnl/agent-skills-public` (`docs/plans/gh-
 ## Non-goals
 
 - Writing prose. The Dutch release notes and changelog are the plugin's job; the CLI hands it the facts.
-- Editing releases. The release body is never read and never written. The one thing written to GitHub is the
-  release ticket (`ticket`), an issue; the one thing written locally is `ticket init`'s starter template. Git
-  state — branches, tags, dumps — is never changed.
+- Managing releases. Creating and publishing one, and its title, tag and state, are up to GitHub, goreleaser or a
+  person. Two things are written to GitHub: the release ticket (`ticket`), an issue, and the generated part of an
+  existing release's description (`describe`, #61). The one thing written locally is `ticket init`'s starter
+  template. Git state — branches, tags, dumps — is never changed.
 - Supporting PR-title conventions other than the one the target repos enforce (see
   [Parser rules](#parser-rules)). No keyword fallback for free-form titles; the one source beyond the title is
   GitHub's own closing references, opt-in (`--link closing`).
@@ -87,7 +88,8 @@ All four come from one source.
 ## Decisions
 
 - **Source of truth:** the `generate-notes` API, never the (editable) release body:
-  `POST /repos/{owner}/{repo}/releases/generate-notes` with `tag_name` and optional `previous_tag_name`.
+  `POST /repos/{owner}/{repo}/releases/generate-notes` with `tag_name` and optional `previous_tag_name`. `describe`
+  reads the body only to keep what somebody wrote in it.
 - **Tooling:** a dedicated Go CLI in its own repo, built as a gh extension and released with goreleaser. The
   plugin ships no scripts of its own.
 - **Plugin name:** `github-releases` (the `gh-` prefix belongs to the CLI repo, not the plugin).
@@ -169,6 +171,16 @@ All four come from one source.
   confirmed; `--yes` skips that, `--dry-run` prints it, and neither without a TTY is `ErrInteractiveRequired` —
   unless the ticket is up to date, which needs no write. `ticket init` writes a starter set to
   `.github/release-changes/` in the root.
+- **`describe`:** writes the output of `sort`, then GitHub's "New Contributors" and "Full Changelog", to the
+  description of an existing release, between the markers `ticket` uses. Editing releases was a non-goal up to
+  v0.4; it changed because every release otherwise keeps GitHub's flat list, or needs somebody to paste the grouped
+  one. What somebody wrote is never replaced: without markers only a list nobody edited is, and any other
+  description is kept whole, with the new part below it and a warning. That list is recognised line by line and not
+  by comparing the whole text: GitHub leaves out "New Contributors" when it generates the notes of an older release
+  again (4 of 26 releases measured differed, all only there). For the same reason that section is kept from the
+  description when the notes no longer have it. A change that is not in the notes counts as edited. The range is
+  GitHub's choice, as for `sort`, so a candidate's description holds what changed since the one before.
+  Confirmation, `--yes` and `--dry-run` are as for `ticket`.
 - **`.github/release.yml`:** `generate-notes` reads it by default. PRs it excludes are considered not worth
   mentioning and stay out. Its categories only add `###` headings above the same `* … by @… in …` lines, and the
   parser ignores headings, so the CLI works with or without the file. The target repo has none today; a fixture
@@ -188,6 +200,7 @@ gh release-changes [-R owner/repo]              default: the repository of the c
 │
 ├── items [<tag>]                               JSON contract, see below
 ├── sort [<tag>]                                grouped "What's Changed" Markdown
+├── describe [<tag>] [--dry-run | --yes]        the grouped list in the release's description
 ├── issues [<tag>]                              plain issue list per group
 │     [--scope-issue-repo owner/repo]           default: the source repo
 │     [--relative-to owner/repo]                default: the source repo
@@ -212,6 +225,7 @@ gh release-changes [-R owner/repo]              default: the repository of the c
 |---------------|-------------------------------------------------------------------------------|------------------------------------------|
 | `items`       | JSON: repo, tag, previous tag and the items                                   | skills, automation (contract)            |
 | `sort`        | Grouped "What's Changed" Markdown                                             | `sort-release-changes`                   |
+| `describe`    | Put the grouped list in the release's description; its URL on stdout          | automation                               |
 | `issues`      | Plain issue list per group                                                    | `sort-release-changes`                   |
 | `dump`        | Issue details, comments and linked PRs for the LLM                            | `write-release-notes`, `write-changelog` |
 | `check-notes` | The issues missing from release notes, and the references outside the release | skills, automation                       |
@@ -409,6 +423,7 @@ Cobra's own error print and the usage block on runtime failures are silenced.
 |---------------------------|--------------------------|
 | `ErrRepoNotFound`         | `repo_not_found`         |
 | `ErrTagNotFound`          | `tag_not_found`          |
+| `ErrReleaseNotFound`      | `release_not_found`      |
 | `ErrForbidden`            | `forbidden`              |
 | `ErrInteractiveRequired`  | `interactive_required`   |
 | `ErrInvalidRepoRef`       | `invalid_repo_ref`       |
@@ -445,6 +460,10 @@ never reads, stores, or prints a token.
 `generate-notes` needs repository **Contents: write** (GitHub's fine-grained permissions table), even though it
 creates nothing. Users with read-only access cannot use the tool on a repo, and a future CI token needs
 `contents: write`. The 403 error (`ErrForbidden`) says so rather than only that the call was forbidden.
+
+`describe` edits the release with the same **Contents: write**. GitHub also wants the workflow permission when the
+release's commit has other workflow files than the default branch, and answers with a 404 without it, which is
+reported as `ErrForbidden` too.
 
 `ticket` also needs **Issues: write** on the repository it writes the ticket to. `ErrForbidden`'s own message is
 just `forbidden`: each call site adds the permission it needs, so the kind stays `forbidden` for both.

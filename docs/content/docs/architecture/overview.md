@@ -109,10 +109,18 @@ merges them in with `changes.LinkClosing`; a failure there fails the run. A comm
 |---------------|-----------------|----------------------------------------------------------------------------------------------------------------------|
 | `items`       | `items.go`      | `changes.Release` marshalled as indented JSON                                                                        |
 | `sort`        | `sort.go`       | `render.Sort`: the grouped "What's Changed" Markdown                                                                 |
+| `describe`    | `describe.go`   | The URL of the release whose description it wrote                                                                    |
 | `issues`      | `issues.go`     | `render.Issues`, with the `render.IssueRefs` and `render.IssueList` its flags choose                                 |
 | `dump`        | `dump.go`       | `render.Dump` over the `Release` and the `changes.Details` a `DetailsSource` fetched                                 |
 | `check-notes` | `checknotes.go` | `render.CheckNotes` over the `changes.Coverage` of the notes file                                                    |
 | `ticket`      | `ticket.go`     | The URL of the issue it created or updated from the ticket template; see [Release Ticket]({{< ref "./ticket.md" >}}) |
+
+`describe` starts from `App.loadReleaseNotes`, which also returns the generated body: `render.Describe` takes "New
+Contributors" and "Full Changelog" from it (`changes.ParseTrailer`), and uses it to tell a list nobody edited from
+one somebody did (`changes.GeneratedList`). That one goes line by line. From the `## What's Changed` heading on, a
+line is generated when it is in the notes, a group heading of `sort`, or a line of the trailer; when a line that
+belongs to a list follows one that is not generated, the list was edited and is left alone. The part between the
+markers is replaced with `render.ReplaceGenerated`, as for `ticket`.
 
 `dump` makes a second call after the notes, one GraphQL query per 25 numbers: it asks the `DetailsSource` for every
 issue the items reference (`changes.ReferencedIssues`) and for the features and fixes without one (`changes.Untracked`).

@@ -28,6 +28,7 @@ match on them. They may be added to, never renamed.
 |---------------------------|--------------------------|-------------------------------------------------------------------------------------------------------------|
 | `ErrRepoNotFound`         | `repo_not_found`         | The repository does not exist or is not visible (a 404)                                                     |
 | `ErrTagNotFound`          | `tag_not_found`          | The tag (or `--previous-tag`) does not exist — checked before `generate-notes`, which would not             |
+| `ErrReleaseNotFound`      | `release_not_found`      | The tag exists, but has no GitHub release, published or draft, for `describe` to write to                   |
 | `ErrForbidden`            | `forbidden`              | GitHub answers 403, other than a rate limit; the message adds the permission the call needs                 |
 | `ErrInteractiveRequired`  | `interactive_required`   | A prompt is needed, but stdin and stdout are not terminals                                                  |
 | `ErrInvalidRepoRef`       | `invalid_repo_ref`       | `-R` is not in `[HOST/]OWNER/REPO` form, or `--scope-issue-repo` / `--relative-to` not in `OWNER/REPO` form |

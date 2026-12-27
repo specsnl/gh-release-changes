@@ -5,7 +5,7 @@ weight: 3
 
 ## stdout is the product
 
-A command writes its product — Markdown or JSON, or for `ticket` the URL of the issue it wrote — to
+A command writes its product — Markdown or JSON, or for `ticket` and `describe` the URL of what they wrote — to
 `App.Stdout` as-is. Everything else goes through
 `output.Writer` on stderr:
 
@@ -37,8 +37,8 @@ the repository exists is GitHub's answer.
 
 ## TTY detection
 
-`output.IsTTY(stream)` backs the non-interactive guard: the tag picker and `ticket`'s confirmation are only shown
-when stdin and stdout are terminals, and otherwise a missing tag, or a ticket write without `--yes`, fails with
+`output.IsTTY(stream)` backs the non-interactive guard: the tag picker and the confirmation of `ticket` and `describe` are
+only shown when stdin and stdout are terminals, and otherwise a missing tag, or a write without `--yes`, fails with
 `ErrInteractiveRequired`. The confirmation is a `huh` Confirm behind the `App.Confirm` seam, as the picker is
 behind `App.PickTag`. The picker itself draws on stderr
 (`App.Stderr`) and reads `App.Stdin`, both rebuilt from the command's own streams like `Stdout`. It uses the isatty ioctl

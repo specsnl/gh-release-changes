@@ -32,7 +32,8 @@ type Notes struct {
 // unknown tag_name: it generates notes up to the default branch instead, which
 // would turn a typo into a silently wrong range.
 //
-// The release body is never read; it is editable, the generated notes are not.
+// The changes are never read from the release body: it is editable, the
+// generated notes are not.
 func (c *Client) GenerateNotes(ctx context.Context, tag, previousTag string) (Notes, error) {
 	if err := c.checkTag(ctx, tag); err != nil {
 		return Notes{}, err

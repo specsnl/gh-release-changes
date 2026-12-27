@@ -4,7 +4,7 @@ A [gh](https://cli.github.com) extension that sorts and extracts the changes of 
 different audiences. It reads GitHub's generated release notes (`POST /repos/{owner}/{repo}/releases/generate-notes`)
 and renders them as a grouped "What's Changed" list, an issue list for the release ticket, or an issue dump to
 write release notes from. It also creates and updates the release ticket itself, an issue rendered from a
-template in the repository.
+template in the repository, and puts the grouped list in the description of the GitHub release.
 
 It backs the `github-releases` plugin in
 [specsnl/agent-skills-public](https://github.com/specsnl/agent-skills-public).
@@ -52,6 +52,7 @@ Run it inside a clone of the repository, or pass `-R owner/repo`. With Homebrew,
 
 ```bash
 gh release-changes sort v1.2.0            # grouped "What's Changed" Markdown
+gh release-changes describe v1.2.0        # that list in the description of the GitHub release
 gh release-changes issues v1.2.0          # plain issue list per group
 gh release-changes dump v1.2.0            # issue details to write release notes from
 gh release-changes check-notes v1.2.0 --file notes.md

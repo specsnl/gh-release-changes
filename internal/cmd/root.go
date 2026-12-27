@@ -50,7 +50,8 @@ func NewRootCmd(app *App) *cobra.Command {
 		Long: Name + ` reads the generated notes of a GitHub release and renders
 them for different audiences: a grouped "What's Changed" list, an issue list
 for the release ticket, an issue dump to write release notes from, a check of
-release notes against the release, and the release ticket itself.`,
+release notes against the release, and the release ticket itself. It can also
+put the grouped list in the release's description.`,
 
 		// Cobra takes a command's name from the first word of Use, which would
 		// make it "gh" for the extension.
@@ -101,6 +102,7 @@ release notes against the release, and the release ticket itself.`,
 
 	cmd.AddCommand(newItemsCmd(app))
 	cmd.AddCommand(newSortCmd(app))
+	cmd.AddCommand(newDescribeCmd(app))
 	cmd.AddCommand(newIssuesCmd(app))
 	cmd.AddCommand(newDumpCmd(app))
 	cmd.AddCommand(newCheckNotesCmd(app))

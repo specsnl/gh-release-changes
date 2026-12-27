@@ -91,6 +91,15 @@ type TicketTarget interface {
 	Repo() string
 }
 
+// DescriptionTarget finds the GitHub release of a tag and writes its
+// description. *github.Client is the implementation; a test substitutes a fake.
+type DescriptionTarget interface {
+	Release(ctx context.Context, tag string) (github.Release, error)
+	UpdateReleaseBody(ctx context.Context, id int64, body string) (github.Release, error)
+
+	Repo() string
+}
+
 // Confirmer asks a yes-or-no question. Like [TagPicker] it is a seam: a test
 // that supplies one declares that the run can be asked.
 type Confirmer func(ctx context.Context, question string) (bool, error)
@@ -178,11 +187,15 @@ type App struct {
 	// form of Repo; a test replaces it.
 	NewTicketTarget func(repo string) (TicketTarget, error)
 
+	// NewDescriptionTarget creates the DescriptionTarget for a repository
+	// reference in the form of Repo; a test replaces it.
+	NewDescriptionTarget func(repo string) (DescriptionTarget, error)
+
 	// PickTag is the tag picker. Nil means the real huh Select, which is only
 	// shown on a terminal.
 	PickTag TagPicker
 
-	// Confirm asks before ticket writes. Nil means the real huh Confirm, which
+	// Confirm asks before ticket or describe writes. Nil means the real huh Confirm, which
 	// is only shown on a terminal.
 	Confirm Confirmer
 }
@@ -223,6 +236,9 @@ func NewApp(commandName string) *App {
 			return github.New(repo)
 		},
 		NewTicketTarget: func(repo string) (TicketTarget, error) {
+			return github.New(repo)
+		},
+		NewDescriptionTarget: func(repo string) (DescriptionTarget, error) {
 			return github.New(repo)
 		},
 	}

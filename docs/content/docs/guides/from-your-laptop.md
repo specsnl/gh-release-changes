@@ -158,11 +158,12 @@ candidate is in no tag yet.
 git tag --annotate v1.4.0 --message "Release v1.4.0" "v1.4.0-rc.3^{commit}"
 git push origin v1.4.0
 gh rc-ticket v1.4.0 --var environment=prod
-gh release-changes sort v1.4.0 > /tmp/release-1.4.0.md
-gh release create v1.4.0 --verify-tag --title v1.4.0 --notes-file /tmp/release-1.4.0.md --draft
+gh release create v1.4.0 --verify-tag --title v1.4.0 --generate-notes --draft
+gh release-changes describe v1.4.0
 ```
 
-The file lets you read and edit the list before it is published; `--draft` lets you look at it on GitHub first.
+`describe` shows the description with the grouped list and asks before it writes it, and `--draft` lets you look at
+it on GitHub first. Write an introduction above the list there if you like: running `describe` again keeps it.
 Publish it there, or with `gh release edit v1.4.0 --draft=false`.
 
 ## When something is off

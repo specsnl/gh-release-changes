@@ -175,7 +175,7 @@ func TestTicket_UpdatesTheGeneratedPart(t *testing.T) {
 	app, fakes := ticketApp(t)
 	fakes.target.tickets = []github.Ticket{
 		{Number: 6, Title: "Release 1.9.0", Body: "older"},
-		{Number: 7, Title: "Release 2.0.0-rc.1", Body: "- [x] QA done\n" + render.TicketStart + "\nold list\n" + render.TicketEnd + "\nCAB: yes\n"},
+		{Number: 7, Title: "Release 2.0.0-rc.1", Body: "- [x] QA done\n" + render.GeneratedStart + "\nold list\n" + render.GeneratedEnd + "\nCAB: yes\n"},
 	}
 
 	_, stdout, stderr, err := runApp(t, app, nil, "-R", fixtureRepo, "ticket", "v2.0.0", "--yes")
@@ -239,7 +239,7 @@ func TestTicket_MissingMarkers(t *testing.T) {
 					t.Fatalf("updated = %+v, want the body %q", fakes.target.updated, want)
 				}
 
-				if !strings.Contains(stderr, "warning: "+fixtureRepo+"#7 has no "+render.TicketStart) {
+				if !strings.Contains(stderr, "warning: "+fixtureRepo+"#7 has no "+render.GeneratedStart) {
 					t.Errorf("stderr = %q, want the append warned about", stderr)
 				}
 
@@ -268,7 +268,7 @@ func TestTicket_RequireMarkersPasses(t *testing.T) {
 		name    string
 		tickets []github.Ticket
 	}{
-		{"markers", []github.Ticket{{Number: 7, Title: "Release 2.0.0-rc.1", Body: render.TicketStart + "\nold\n" + render.TicketEnd + "\n"}}},
+		{"markers", []github.Ticket{{Number: 7, Title: "Release 2.0.0-rc.1", Body: render.GeneratedStart + "\nold\n" + render.GeneratedEnd + "\n"}}},
 		{"new ticket", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -383,7 +383,7 @@ func TestTicket_Confirm(t *testing.T) {
 				t.Errorf("question = %q, want %q", asked, want)
 			}
 
-			if !strings.Contains(stderr, "title: Release 2.0.0\nlabels: release\n\n"+render.TicketStart) {
+			if !strings.Contains(stderr, "title: Release 2.0.0\nlabels: release\n\n"+render.GeneratedStart) {
 				t.Errorf("stderr = %q, want the ticket shown before the question", stderr)
 			}
 
@@ -489,7 +489,7 @@ func TestTicket_TitleLabelsVars(t *testing.T) {
 		t.Fatalf("ticket: %v", err)
 	}
 
-	want := "title: WOO 2.0.0 PROD\nlabels: a, b\n\n" + render.TicketStart + "\nPROD\n" + render.TicketEnd + "\n"
+	want := "title: WOO 2.0.0 PROD\nlabels: a, b\n\n" + render.GeneratedStart + "\nPROD\n" + render.GeneratedEnd + "\n"
 	if stdout != want {
 		t.Errorf("stdout = %q, want %q", stdout, want)
 	}

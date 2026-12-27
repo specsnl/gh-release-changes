@@ -7,10 +7,6 @@ import (
 	"github.com/specsnl/gh-release-changes/internal/changes"
 )
 
-// BreakingMarker prefixes the line of a breaking change in [Sort], so it stands
-// out in a long list while the title itself stays as written.
-const BreakingMarker = "**Breaking:** "
-
 // Sort renders the grouped "What's Changed" list: a heading per non-empty group
 // in display order, and the items in GitHub's own line format,
 //
@@ -36,7 +32,7 @@ func Sort(items []changes.Item) string {
 			b.WriteString("* ")
 
 			if item.Breaking {
-				b.WriteString(BreakingMarker)
+				b.WriteString(changes.BreakingMarker)
 			}
 
 			fmt.Fprintf(&b, "%s by @%s in %s\n", item.Title, item.Author, item.URL)

@@ -129,7 +129,7 @@ func TestTicket_FrontMatter(t *testing.T) {
 		t.Fatalf("Render: %v", err)
 	}
 
-	if want := render.TicketStart + "\nbody\n" + render.TicketEnd + "\n"; body != want {
+	if want := render.GeneratedStart + "\nbody\n" + render.GeneratedEnd + "\n"; body != want {
 		t.Errorf("body = %q, want %q: the front matter must not render", body, want)
 	}
 }
@@ -189,9 +189,9 @@ func TestTicket_RenderErrors(t *testing.T) {
 		{"a field that does not exist", "{{ .Release }}", "t", "Release"},
 		{"an empty title", "body", "{{ index .Vars \"none\" }}", "renders empty"},
 		{"a title that does not parse", "body", "{{ .Version ", "the title"},
-		{"two start markers", render.TicketStart + render.TicketStart + render.TicketEnd, "t", "want each once"},
-		{"the end marker first", render.TicketEnd + render.TicketStart, "t", "want each once"},
-		{"only a start marker", render.TicketStart, "t", "want each once"},
+		{"two start markers", render.GeneratedStart + render.GeneratedStart + render.GeneratedEnd, "t", "want each once"},
+		{"the end marker first", render.GeneratedEnd + render.GeneratedStart, "t", "want each once"},
+		{"only a start marker", render.GeneratedStart, "t", "want each once"},
 		{"an include that recurses", `{{ include "ticket.md.tmpl" . }}`, "t", "nested more than"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -230,7 +230,7 @@ func TestTicket_TitleIsFolded(t *testing.T) {
 }
 
 func TestTicket_Markers(t *testing.T) {
-	start, end := render.TicketStart, render.TicketEnd
+	start, end := render.GeneratedStart, render.GeneratedEnd
 
 	for _, tc := range []struct {
 		name, body, want string
@@ -250,7 +250,7 @@ func TestTicket_Markers(t *testing.T) {
 }
 
 func TestReplaceGenerated(t *testing.T) {
-	start, end := render.TicketStart, render.TicketEnd
+	start, end := render.GeneratedStart, render.GeneratedEnd
 	body := "new intro\n" + start + "\nnew list\n" + end + "\nnew checklist\n"
 	block := start + "\nnew list\n" + end
 
