@@ -141,8 +141,7 @@ func (c *Client) mapErrorFor(err error, notFound error, subject, forbidden strin
 // statusOf returns the HTTP status of a go-gh error, or 0 for an error that is
 // not an HTTP response.
 func statusOf(err error) int {
-	var httpErr *api.HTTPError
-	if errors.As(err, &httpErr) {
+	if httpErr, ok := errors.AsType[*api.HTTPError](err); ok {
 		return httpErr.StatusCode
 	}
 

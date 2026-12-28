@@ -1,6 +1,6 @@
 module github.com/specsnl/gh-release-changes
 
-go 1.26.7
+go 1.27.5
 
 require (
 	charm.land/huh/v2 v2.0.3
