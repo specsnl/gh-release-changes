@@ -37,7 +37,7 @@ type fakeGitHub struct {
 	notesHeaders map[string]string
 	body         string
 
-	requests    []string
+	requests     []string
 	notesRequest map[string]any
 }
 
@@ -344,8 +344,7 @@ func TestGenerateNotes_ErrorMapping(t *testing.T) {
 			}
 
 			if tc.want == nil {
-				var httpErr *api.HTTPError
-				if !errors.As(err, &httpErr) {
+				if _, ok := errors.AsType[*api.HTTPError](err); !ok {
 					t.Errorf("an unmapped error lost go-gh's HTTPError: %v", err)
 				}
 			}

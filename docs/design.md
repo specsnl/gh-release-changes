@@ -523,11 +523,11 @@ pass.
 
 Learned along the way:
 
-- `go.mod` says `go 1.26.7` on purpose: golangci-lint v2.12 is built with Go 1.26 and refuses a newer `go`
-  directive. Do not bump it past what golangci-lint supports.
+- golangci-lint refuses a `go` directive newer than the Go it is built with, so do not bump `go.mod` past what
+  golangci-lint supports. `go.mod` says `go 1.27.5` since golangci-lint v2.16, which is built with Go 1.27.
 - GoReleaser v2.19 deprecated `homebrew_casks.hooks.*.install`; CI runs `goreleaser check`, which fails on
   deprecations. The cask hook uses `install_steps` (`on_macos` / `run` / `{{ .StagedPath }}`). Keep the
-  `goreleaser` image in `compose.yml` on the same version CI resolves (`~> v2`), currently v2.19.0. The same
+  `goreleaser` image in `compose.yml` on the same version CI resolves (`~> v2`), currently v2.20.7. The same
   deprecation was filed for the siblings: specsnl/labelsync#133, specsnl/specs-cli#166, specsnl/specsdeployd#7.
 - The goreleaser container needs `HOME: /tmp`, otherwise git cannot write its `safe.directory` entry.
 - Dependabot's `go_modules` run failed once with a 404 on GitHub's updater image: transient, not config.
