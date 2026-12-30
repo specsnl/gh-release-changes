@@ -10,8 +10,10 @@ of its last release candidate, and with two tags on one commit goreleaser would 
 
 ## The gh extension
 
-Raw binaries named `gh-release-changes-<os>-<arch>[.exe]`, the names `gh extension install` looks for. **These
-names are a contract with gh; do not change them.**
+Raw binaries named `release-changes-<os>-<arch>[.exe]`. `gh extension install` takes the first asset whose name
+**ends** in `<os>-<arch>` (plus `.exe` on Windows) and saves it under the repository name, `gh-release-changes`,
+whatever the asset is called. That ending is the contract with gh; the `tar.gz` archives use underscores, so they
+never match.
 
 ```sh
 gh extension install specsnl/gh-release-changes
@@ -26,10 +28,23 @@ leaning on gh's authentication removes all token handling.
 ## Homebrew
 
 `tar.gz` archives feed two casks in [`specsnl/homebrew-tap`](https://github.com/specsnl/homebrew-tap):
-`gh-release-changes@rc` on every tag, `gh-release-changes` on stable tags only. The cask puts a standalone
-`gh-release-changes` on `PATH`, which gh does not treat as an extension, so Homebrew users run
-`gh-release-changes …` and the skills accept either form. The tap is written with the
-`HOMEBREW_TAP_GITHUB_TOKEN` organisation secret.
+`release-changes@rc` on every tag, `release-changes` on stable tags only. The cask puts a standalone
+`release-changes` on `PATH`, which gh does not treat as an extension, so Homebrew users run
+`release-changes …`. The tap is written with the `HOMEBREW_TAP_GITHUB_TOKEN` organisation secret.
+
+## The name
+
+Only the repository has the `gh-` prefix, because gh requires it there; a standalone command does not need one.
+`task build` does write `./gh-release-changes`: `gh extension install .` looks for a file named after the directory.
+
+The output shows the command the user can type. `main` works it out once from the file name of the executable —
+`gh release-changes` when it starts with `gh-`, as gh saves it, and `release-changes` otherwise — and passes it to
+`cmd.NewApp`. `App.CommandName` then reaches Cobra as the root's `CommandDisplayNameAnnotation`, for the usage lines
+and `cmd.CommandPath()`, and the handwritten help, the hints and the `ticket init` template directly. Text that names
+the tool, such as the `version` line, uses `cmd.Name` and is the same for every install.
+
+The `<!-- gh-release-changes:start -->` and `<!-- gh-release-changes:end -->` markers of the release ticket keep the
+prefix: they are in existing tickets and templates, which could no longer be updated.
 
 ## Version injection
 

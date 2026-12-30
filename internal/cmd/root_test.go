@@ -15,6 +15,10 @@ import (
 	"github.com/specsnl/gh-release-changes/internal/util/exit"
 )
 
+// extensionCommand is the command name of the gh extension, which every test
+// runs as unless the name is what it tests.
+const extensionCommand = "gh " + cmd.Name
+
 // run builds the tree the way main does, points both streams at buffers, and
 // executes. Every assertion below reads those buffers: if a test cannot see the
 // output, the streams were taken from os.Stdout/os.Stderr and the wiring is
@@ -22,7 +26,7 @@ import (
 func run(t *testing.T, extra []*cobra.Command, args ...string) (*cmd.App, string, string, error) {
 	t.Helper()
 
-	return runApp(t, cmd.NewApp(), extra, args...)
+	return runApp(t, cmd.NewApp(extensionCommand), extra, args...)
 }
 
 // runApp is run over an App the test already holds, for a leaf that closes over
@@ -235,7 +239,7 @@ func TestRoot_DebugFlagGatesTheLogger(t *testing.T) {
 // Diagnostics a command writes through app.Out land on the command's stderr,
 // and its product on app.Stdout — the split every command relies on.
 func TestRoot_StdoutStderrSplit(t *testing.T) {
-	app := cmd.NewApp()
+	app := cmd.NewApp(extensionCommand)
 
 	split := &cobra.Command{Use: "split", RunE: func(*cobra.Command, []string) error {
 		app.Out.Warn("narration")

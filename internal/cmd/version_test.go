@@ -18,7 +18,7 @@ func TestVersion(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"prettified by default", []string{"version"}, "gh-release-changes version " + cmd.Version + "\n"},
+		{"prettified by default", []string{"version"}, "release-changes version " + cmd.Version + "\n"},
 		{"bare with --dont-prettify", []string{"version", "--dont-prettify"}, cmd.Version + "\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -88,7 +88,7 @@ func TestVersion_AcceptsPersistentFlags(t *testing.T) {
 		t.Fatalf("version: %v", err)
 	}
 
-	if !strings.HasPrefix(stdout, "gh-release-changes version ") {
+	if !strings.HasPrefix(stdout, "release-changes version ") {
 		t.Errorf("stdout = %q, want the version line", stdout)
 	}
 }

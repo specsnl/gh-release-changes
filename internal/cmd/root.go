@@ -12,6 +12,9 @@ import (
 	"github.com/specsnl/gh-release-changes/internal/util/output"
 )
 
+// Name is the name of the tool, however it was installed.
+const Name = "release-changes"
+
 // Flag names, in one place because both the definition and the PersistentPreRunE
 // lookup have to agree on the string.
 const (
@@ -42,12 +45,16 @@ func ExecuteContext(ctx context.Context, app *App) error {
 // the output really is captured.
 func NewRootCmd(app *App) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "gh release-changes",
+		Use:   Name,
 		Short: "Sort and extract the changes of a GitHub release",
-		Long: `gh release-changes reads the generated notes of a GitHub release and renders
+		Long: Name + ` reads the generated notes of a GitHub release and renders
 them for different audiences: a grouped "What's Changed" list, an issue list
 for the release ticket, an issue dump to write release notes from, a check of
 release notes against the release, and the release ticket itself.`,
+
+		// Cobra takes a command's name from the first word of Use, which would
+		// make it "gh" for the extension.
+		Annotations: map[string]string{cobra.CommandDisplayNameAnnotation: app.CommandName},
 
 		// Usage helps with a bad flag, not with "tag not found"; on a runtime
 		// failure it buries the one line that matters.

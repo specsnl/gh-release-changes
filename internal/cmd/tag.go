@@ -37,10 +37,8 @@ func (a *App) resolveTag(cmd *cobra.Command, args []string) (string, error) {
 	}
 
 	if !a.canPrompt() {
-		// Not cmd.CommandPath: it names the root by the first word of its Use,
-		// which is "gh".
-		return "", fmt.Errorf("%w: pass the tag, as in `%s %s <tag>`, or run it in a terminal to pick one",
-			releasechanges.ErrInteractiveRequired, cmd.Root().Use, cmd.Name())
+		return "", fmt.Errorf("%w: pass the tag, as in `%s <tag>`, or run it in a terminal to pick one",
+			releasechanges.ErrInteractiveRequired, cmd.CommandPath())
 	}
 
 	source, err := a.NewTagSource(a.Repo)

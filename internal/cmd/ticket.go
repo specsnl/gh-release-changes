@@ -28,7 +28,9 @@ import (
 // templatePath is where a repository keeps its ticket template.
 var templatePath = path.Join(checkout.TemplateDir, checkout.TemplateFile)
 
-const ticketLong = `Create or update the release ticket: an issue, rendered from a Go template,
+// ticketLong is the help of the ticket command, run as commandName.
+func ticketLong(commandName string) string {
+	return `Create or update the release ticket: an issue, rendered from a Go template,
 that lists the issues of a release. Run it for every release candidate: the
 ticket is found again by its labels and the version in its title (3.9.0 for
 v3.9.0-rc.2), and an update rewrites only the part between the
@@ -78,8 +80,9 @@ On a terminal the ticket is shown and confirmed before it is written; --yes
 writes without asking, and --dry-run prints the title, labels and body and
 writes nothing. The issue's URL is printed on stdout.
 
-` + "`gh release-changes ticket init`" + ` writes a starter template. A tag named init is
+` + "`" + commandName + " ticket init`" + ` writes a starter template. A tag named init is
 passed as ` + "`ticket -- init`" + `.`
+}
 
 // newTicketCmd creates or updates the release ticket.
 func newTicketCmd(app *App) *cobra.Command {
@@ -96,7 +99,7 @@ func newTicketCmd(app *App) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "ticket [<tag>]",
 		Short: "Create or update the release ticket, an issue rendered from a template",
-		Long:  ticketLong,
+		Long:  ticketLong(app.CommandName),
 		Args:  tagArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := checkIssueRepoFlags(scopeIssueRepo, relativeTo); err != nil {

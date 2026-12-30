@@ -10,7 +10,7 @@ import (
 // nothing at all.
 //
 // It is the default, and that is the whole point of the boundary this package
-// draws: slog is a diagnostic channel for someone debugging gh-release-changes,
+// draws: slog is a diagnostic channel for someone debugging release-changes,
 // not a reporting channel for someone using it. Without a silent default, warn-
 // and error-level diagnostics would leak onto stderr and interleave with the
 // real output.

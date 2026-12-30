@@ -34,20 +34,21 @@ gh extension install specsnl/gh-release-changes
 gh release-changes version
 ```
 
-Or with Homebrew, which puts a standalone `gh-release-changes` binary on your `PATH`:
+Or with Homebrew, which puts a standalone `release-changes` binary on your `PATH`:
 
 ```bash
-brew install specsnl/tap/gh-release-changes
-gh-release-changes version
+brew install specsnl/tap/release-changes
+release-changes version
 ```
 
-`specsnl/tap/gh-release-changes@rc` tracks the newest tag, release candidates included.
+`specsnl/tap/release-changes@rc` tracks the newest tag, release candidates included. Up to v0.4.0 the casks and
+their command were named `gh-release-changes`.
 
 Authentication is gh's own: `gh auth login`, `GH_TOKEN`, or `GH_HOST` for GitHub Enterprise.
 
 ## Usage
 
-Run it inside a clone of the repository, or pass `-R owner/repo`:
+Run it inside a clone of the repository, or pass `-R owner/repo`. With Homebrew, leave out the `gh`:
 
 ```bash
 gh release-changes sort v1.2.0            # grouped "What's Changed" Markdown
@@ -89,10 +90,10 @@ Everything runs in containers through [Task](https://taskfile.dev) and Docker Co
 Push a `v*` tag. The `Release` workflow runs goreleaser, which:
 
 - creates the GitHub release, with GitHub's generated notes;
-- uploads a raw `gh-release-changes-<os>-<arch>` binary per platform, the asset names `gh extension install`
-  looks for, plus `tar.gz` archives and `checksums.txt`;
-- commits `Casks/gh-release-changes@rc.rb` to [specsnl/homebrew-tap](https://github.com/specsnl/homebrew-tap)
-  for every tag, and `Casks/gh-release-changes.rb` for stable tags only.
+- uploads a raw `release-changes-<os>-<arch>` binary per platform, which `gh extension install` finds by the
+  `<os>-<arch>` ending, plus `tar.gz` archives and `checksums.txt`;
+- commits `Casks/release-changes@rc.rb` to [specsnl/homebrew-tap](https://github.com/specsnl/homebrew-tap)
+  for every tag, and `Casks/release-changes.rb` for stable tags only.
 
 The tap is written with the `HOMEBREW_TAP_GITHUB_TOKEN` organisation secret, which this repository must have
 access to.

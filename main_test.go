@@ -35,3 +35,24 @@ func TestReport(t *testing.T) {
 		})
 	}
 }
+
+func TestCommandName(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		path string
+		want string
+	}{
+		{"the gh extension", "/home/me/.local/share/gh/extensions/gh-release-changes/gh-release-changes", "gh release-changes"},
+		{"the gh extension on Windows", "gh-release-changes.exe", "gh release-changes"},
+		{"Homebrew", "/opt/homebrew/bin/release-changes", "release-changes"},
+		{"a downloaded asset", "release-changes-linux-amd64", "release-changes"},
+		{"only the directory has the prefix", "/src/gh-release-changes/release-changes", "release-changes"},
+		{"an unknown path", "", "release-changes"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := commandName(tc.path); got != tc.want {
+				t.Errorf("commandName(%q) = %q, want %q", tc.path, got, tc.want)
+			}
+		})
+	}
+}

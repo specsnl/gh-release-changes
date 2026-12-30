@@ -1,10 +1,12 @@
-// Command gh-release-changes is a gh extension that sorts and extracts the
-// changes of a GitHub release for its different audiences.
+// Command release-changes sorts and extracts the changes of a GitHub release
+// for its different audiences. It runs standalone and as a gh extension.
 package main
 
 import (
 	"errors"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/specsnl/gh-release-changes/internal/cmd"
 	"github.com/specsnl/gh-release-changes/internal/util/exit"
@@ -14,13 +16,26 @@ import (
 // main is the only place that calls os.Exit. It skips deferred cleanup, so
 // commands return an error and the code is derived from it here.
 func main() {
-	app := cmd.NewApp()
+	// Without a path the name falls back to the standalone command.
+	executable, _ := os.Executable()
+
+	app := cmd.NewApp(commandName(executable))
 
 	err := cmd.Execute(app)
 
 	report(app.Out, err)
 
 	os.Exit(int(exit.Of(err)))
+}
+
+// commandName is what the user types to run the file at path. gh saves an
+// extension's binary under its repository name, which must start with "gh-".
+func commandName(path string) string {
+	if strings.HasPrefix(filepath.Base(path), "gh-") {
+		return "gh " + cmd.Name
+	}
+
+	return cmd.Name
 }
 
 // report prints err through the Writer, unless there is nothing to print: a

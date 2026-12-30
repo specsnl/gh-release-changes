@@ -1,6 +1,8 @@
 # gh-release-changes
 
-- **Binary:** `gh-release-changes` (run as `gh release-changes` when installed as a gh extension)
+- **Binary:** `release-changes` (run as `gh release-changes` when installed as a gh extension). Only the
+  repository has the `gh-` prefix, which gh requires there; `task build` writes `./gh-release-changes`, the name
+  `gh extension install .` looks for
 - **Module:** `github.com/specsnl/gh-release-changes`
 
 A gh extension written in Go (cobra) that reads GitHub's generated release notes and renders the changes for
@@ -99,8 +101,13 @@ Run `task checkall` before pushing; it mirrors CI.
 
 - **Authentication goes through `go-gh`**; never read, store, or print tokens.
 
-- **Asset names in `.goreleaser.yml` are a contract with `gh extension install`**: keep
-  `gh-release-changes-<os>-<arch>`.
+- **`gh extension install` finds the release asset by the end of its name**: keep `<os>-<arch>`, plus `.exe` on
+  Windows, at the end of the raw binaries in `.goreleaser.yml`, and of nothing else.
+
+- **Text that shows a command uses `App.CommandName`** (or `cmd.CommandPath()`), which is `gh release-changes` or
+  `release-changes` depending on the install. Text that names the tool uses `cmd.Name`.
+
+- **The `<!-- gh-release-changes:start -->` and `:end` markers are never renamed**: they are in existing tickets.
 
 - **Do not bump the `go` directive in `go.mod` past what golangci-lint supports** (see
   [`docs/design.md`](docs/design.md#repository-scaffolding)).

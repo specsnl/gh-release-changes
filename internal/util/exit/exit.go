@@ -1,4 +1,4 @@
-// Package exit holds the process exit codes gh-release-changes returns, and the
+// Package exit holds the process exit codes release-changes returns, and the
 // error type that carries one out of a command.
 //
 // The scheme is borrowed from labelsync, which borrowed it from `terraform plan

@@ -108,7 +108,7 @@ the `forbidden` kind and still says what to grant.
 
 ## `ticket init`
 
-Writes `render.InitTicketFiles()` to `--dir`, or `.github/release-changes/` under `checkout.Root` of the working
-directory. Without `--force` every target is checked with `os.Lstat` first, so an existing file fails the run
-with `ErrTemplateExists` before anything is written. `--stdout` prints the files with a `==> name <==` header
-each and writes nothing.
+Writes `render.InitTicketFiles(App.CommandName)`, whose example commands fit the install, to `--dir`, or
+`.github/release-changes/` under `checkout.Root` of the working directory. Without `--force` every target is
+checked with `os.Lstat` first, so an existing file fails the run with `ErrTemplateExists` before anything is
+written. `--stdout` prints the files with a `==> name <==` header each and writes nothing.
