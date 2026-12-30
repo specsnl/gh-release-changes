@@ -21,9 +21,10 @@ var (
 
 	issueScopeRe = regexp.MustCompile(`^#?(\d+)$`)
 
-	// titleRefRe matches a #N or GH-N reference. It also matches a URL, which
-	// is skipped whole, so that nothing inside one is read as a reference.
-	titleRefRe = regexp.MustCompile(`https?://\S+|(?:#|GH-)(\d+)\b`)
+	// titleRefRe matches a #N or GH-N reference, the latter in any case, as
+	// GitHub links gh-N too. It also matches a URL, which is skipped whole, so
+	// that nothing inside one is read as a reference.
+	titleRefRe = regexp.MustCompile(`https?://\S+|(?:#|(?i:GH)-)(\d+)\b`)
 )
 
 // types maps every accepted type — the PR-title action's defaults — to its

@@ -14,12 +14,17 @@ type IssueCheck struct {
 
 // Candidates returns the numbers the titles of items name outside their issue
 // scopes, ascending and deduplicated: the ones to look up before
-// [LinkCandidates].
+// [LinkCandidates]. A pull request of the release itself is left out, as that
+// number is no issue.
 func Candidates(items []Item) []int {
 	var candidates []int
 
 	for _, item := range items {
-		candidates = append(candidates, item.candidates...)
+		for _, n := range item.candidates {
+			if !hasPR(items, n) {
+				candidates = append(candidates, n)
+			}
+		}
 	}
 
 	slices.Sort(candidates)

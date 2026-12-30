@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"reflect"
 	"regexp"
 	"strconv"
@@ -197,11 +198,12 @@ func TestCheckIssues_Failures(t *testing.T) {
 		name string
 		fake fakeNumbers
 		want error
+		text string
 	}{
-		{"forbidden", fakeNumbers{status: http.StatusForbidden}, releasechanges.ErrForbidden},
-		{"server error", fakeNumbers{status: http.StatusBadGateway}, nil},
-		{"an error without a path", fakeNumbers{unpathedError: true}, nil},
-		{"a missing repository", fakeNumbers{repoError: "NOT_FOUND"}, releasechanges.ErrRepoNotFound},
+		{"forbidden", fakeNumbers{status: http.StatusForbidden}, releasechanges.ErrForbidden, "Issues: read"},
+		{"server error", fakeNumbers{status: http.StatusBadGateway}, nil, ""},
+		{"an error without a path", fakeNumbers{unpathedError: true}, nil, ""},
+		{"a missing repository", fakeNumbers{repoError: "NOT_FOUND"}, releasechanges.ErrRepoNotFound, "example-org/app"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fake := tc.fake
@@ -212,8 +214,8 @@ func TestCheckIssues_Failures(t *testing.T) {
 				t.Fatal("CheckIssues succeeded, want an error")
 			}
 
-			if tc.want != nil && !errors.Is(err, tc.want) {
-				t.Errorf("error = %v, want %v", err, tc.want)
+			if tc.want != nil && (!errors.Is(err, tc.want) || !strings.Contains(err.Error(), tc.text)) {
+				t.Errorf("error = %v, want %v naming %q", err, tc.want, tc.text)
 			}
 
 			if tc.want == nil && releasechanges.KindOf(err) != "" {

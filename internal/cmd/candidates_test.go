@@ -126,7 +126,7 @@ func TestCandidates_Sort(t *testing.T) {
 		t.Fatalf("sort: %v", err)
 	}
 
-	if strings.Index(stdout, "fix: two") > strings.Index(stdout, "fix: one") {
+	if one, two := strings.Index(stdout, "fix: one"), strings.Index(stdout, "fix: two"); one < 0 || two < 0 || two > one {
 		t.Errorf("the pull request with an issue is not first:\n%s", stdout)
 	}
 }
@@ -142,6 +142,25 @@ func TestCandidates_Dump(t *testing.T) {
 
 	if len(details.requests) == 0 || !reflect.DeepEqual(details.requests[0].issues, []int{57, 58}) {
 		t.Errorf("requests = %+v, want the details of #57 and #58", details.requests)
+	}
+}
+
+// dump could read every issue it describes, so the exit code is the check's.
+func TestCandidates_UnreadableInDump(t *testing.T) {
+	app := candidateApp(&fakeCandidates{unreadable: map[int]string{58: "no access"}})
+	app.NewDetailsSource = func(string) (cmd.DetailsSource, error) {
+		pullRequests := map[int]changes.PullRequest{70: {Number: 70}, 71: {Number: 71}, 72: {Number: 72}}
+
+		return &fakeDetails{details: changes.Details{PullRequests: pullRequests}}, nil
+	}
+
+	_, stdout, stderr, err := runApp(t, app, nil, "-R", "o/app", "dump", "v2")
+	if code := exit.Of(err); code != exit.Skipped {
+		t.Errorf("exit code = %s, want %s (error: %v)", code, exit.Skipped, err)
+	}
+
+	if stdout == "" || strings.Count(stderr, "could not be") != 1 || !strings.Contains(stderr, "warning: #58 in a title") {
+		t.Errorf("stdout, stderr = %q, %q; want the dump, and one warning, about #58", stdout, stderr)
 	}
 }
 
@@ -199,8 +218,8 @@ func TestCandidates_ScopeIssueRepo(t *testing.T) {
 			check := &fakeCandidates{issues: []int{57}}
 			notes := &fakeNotes{notes: github.Notes{Body: "* fix(#12): x (#57) by @alice in https://github.com/o/app/pull/70\n"}}
 
-			_, stdout, _, err := runApp(t, withCandidates(appWith(notes), check), nil,
-				"-R", "o/app", "issues", "v2", "--scope-issue-repo", tc.repo)
+			_, stdout, stderr, err := runApp(t, withCandidates(appWith(notes), check), nil,
+				"-R", "o/app", "--debug", "issues", "v2", "--scope-issue-repo", tc.repo)
 			if err != nil {
 				t.Fatalf("issues: %v", err)
 			}
@@ -211,6 +230,10 @@ func TestCandidates_ScopeIssueRepo(t *testing.T) {
 
 			if len(check.requests) != tc.requests {
 				t.Errorf("made %d requests, want %d", len(check.requests), tc.requests)
+			}
+
+			if logged := strings.Contains(stderr, "outside the issue repository left out"); logged != (tc.requests == 0) {
+				t.Errorf("stderr = %q, want the references that are left out logged: %t", stderr, tc.requests == 0)
 			}
 		})
 	}

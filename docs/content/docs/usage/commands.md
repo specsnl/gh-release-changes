@@ -138,8 +138,10 @@ Every command reads the issues of a pull request from its title, in the ways peo
 
 - `fix(12,#13): …` has two issue scopes; `fix: … (GH-12)`, `fix: … #12` and `#12: …` have a reference to check. A title
   outside the `<type>[(<scopes>)][!]: <subject>` format is read too, and stays under Unclassified.
+- `GH-12` is read in any case, so `gh-12` too.
 - The check is what tells an issue from a pull request, as `#12` can be either. A pull request, and a number that
-  does not exist, is left out (`--debug` logs it). A mention counts: `fix: follow-up to #12` references `#12`.
+  does not exist, is left out (`--debug` logs it). A pull request of the release itself needs no check. A mention
+  counts: `fix: follow-up to #12` references `#12`.
 - The checked issues follow the ones of the scopes, in title order. They reach every command: `items`, `sort` and
   `describe` (the order), `issues`, `dump`, `check-notes` and `ticket`.
 - What GitHub would not link is no reference: a number glued to a word or a path (`v2#3`). `OWNER/REPO#12` and URLs
@@ -357,7 +359,7 @@ The issues are the ones [the titles reference]({{< ref "#issue-references-in-tit
 and `#13`; with [`--link closing`]({{< ref "#closing-references" >}}) also the issues the pull requests close. Per
 group they are listed ascending and deduplicated; groups without issues are left out, and a release without any
 prints `No issues.` When that release does have pull requests, dependency updates aside, an `info:` line on stderr
-says how many, and names `--link closing` and `--unlinked` as far as they are off:
+says how many, and names `--link closing` and `--unlinked` as far as they are off (one line, wrapped here):
 
 ```text
 info: no issue found for 3 pull requests; --link closing also finds the issues they close on GitHub,

@@ -88,6 +88,8 @@ func TestCandidates(t *testing.T) {
 	}{
 		{"fix: keep the filter (GH-57)", []int{57}},
 		{"fix: keep the filter #57", []int{57}},
+		{"fix: keep the filter (gh-57)", []int{57}},
+		{"Gh-57: add an export", []int{57}},
 		{"#57: add an export", []int{57}},
 		{"[#57] add an export", []int{57}},
 		{"Closes #13, #12 and #13", []int{12, 13}},
@@ -105,7 +107,7 @@ func TestCandidates(t *testing.T) {
 		// What GitHub would not link either, or links to another repository.
 		{"fix: bump the action to v2#3", nil},
 		{"fix: the docs/page#3 link", nil},
-		{"fix: HIGH-3 and gh-3", nil},
+		{"fix: HIGH-3 and high-3", nil},
 		{"fix: it&#39;s", nil},
 		{"fix: #57abc", nil},
 		{"fix: follow-up to owner/repo#57", nil},
@@ -122,6 +124,17 @@ func TestCandidates(t *testing.T) {
 				t.Errorf("candidates = %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+// The notes already say that these numbers are pull requests.
+func TestCandidates_NoPullRequestOfTheRelease(t *testing.T) {
+	items := changes.Parse(line("feat: add x", "octocat", "70") + "\n" +
+		line(`Revert "feat: add x (#70)"`, "octocat", "71") + "\n" +
+		line("fix: its own number, and another (#72, #57)", "octocat", "72"))
+
+	if got, want := changes.Candidates(items), []int{57}; !reflect.DeepEqual(got, want) {
+		t.Errorf("candidates = %v, want %v", got, want)
 	}
 }
 

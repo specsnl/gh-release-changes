@@ -295,9 +295,9 @@ Strict, matching the PR-title action:
 - Issue numbers: issue scopes (`\d+` or `#\d+`; `e2e` and other scopes ignored), comma-separated, zero ignored.
   No `+`/`&`/`and` separators and no keyword fallback for titles without a type.
 - Candidates: every other `#N` or `GH-N` in a title, in the format or not, unless it is zero, glued to what precedes
-  it (`v2#3`, `OWNER/REPO#57`), or in a URL. The ones GitHub says are issues are added after parsing, after the
-  scopes and in title order. `--link closing` then adds the issues a pull request closes. An unclassified item can
-  get issues both ways, and stays Unclassified.
+  it (`v2#3`, `OWNER/REPO#57`), in a URL, or a pull request of the release itself. The ones GitHub says are issues are
+  added after parsing, after the scopes and in title order. `--link closing` then adds the issues a pull request
+  closes. An unclassified item can get issues both ways, and stays Unclassified.
 - Sorting: by first issue number, then PR number (no issue → bottom); Dependencies by PR number.
   Issue list: per group ascending, deduplicated.
 

@@ -46,14 +46,15 @@ Strict, matching the `amannn/action-semantic-pull-request` check the target repo
 
 ## References outside the scopes
 
-A `#N` or `GH-N` anywhere else in a title, in the format or not, can be an issue, a pull request, or nothing. The
-parser cannot tell, so it only collects them, and `Parse` never puts one in `issues`:
+A `#N` or `GH-N` (in any case) anywhere else in a title, in the format or not, can be an issue, a pull request, or
+nothing. The parser cannot tell, so it only collects them, and `Parse` never puts one in `issues`:
 
 1. `Parse` keeps the numbers per item in an unexported field, in title order, without the item's issue scopes and
    without zero. A reference glued to what precedes it is none, decided by the same `gluedTo` as `NoteRefs` uses; that
    leaves out `OWNER/REPO#N` too. A URL is skipped whole.
-2. `Candidates(items)` returns them for the whole release, ascending and deduplicated. The command has them checked
-   through `internal/github`, and skips that when there are none.
+2. `Candidates(items)` returns them for the whole release, ascending and deduplicated, without the release's own pull
+   requests: those are no issues. The command has them checked through `internal/github`, and skips that when there are
+   none.
 3. `LinkCandidates(items, issues)` adds the ones that are issues to the `issues` of the items that name them, after the
    scopes and in title order, and sorts the items again. The group never changes.
 

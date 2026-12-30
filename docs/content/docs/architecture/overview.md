@@ -147,8 +147,9 @@ compares them with `changes.ReferencedIssues` in the `--scope-issue-repo` reposi
 requests in the source repository. Both are pure, so the extraction rules are table tests. A difference is
 written to stdout and the command returns a silent `*exit.Err{Code: exit.Mismatch}`, so the run exits `2`.
 
-`issues` and `ticket` end in `App.hintNoIssues` when no item has an issue: an info line on stderr with the number of
-`changes.Issueless` pull requests and the flags that are off and would show more.
+When no item has an issue, `issues` and `ticket` call `App.hintNoIssues` before they render: an info line on stderr
+with the number of `changes.Issueless` pull requests and the flags that are off and would show more.
+
 `issues` and `check-notes` share `checkIssueRepoFlags` and `issueRefs`, so the two flags default and validate
 the same way in both.
 
