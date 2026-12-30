@@ -60,12 +60,12 @@ func newDescribeCmd(app *App) *cobra.Command {
 				draftTarget = existing.Target
 			}
 
-			release, notes, err := app.loadReleaseNotes(cmd.Context(), tag, "", draftTarget)
+			release, err := app.loadDraftRelease(cmd.Context(), tag, "", draftTarget)
 			if err != nil {
 				return err
 			}
 
-			body, kept := render.Describe(existing.Body, notes, release.Items)
+			body, kept := render.Describe(existing.Body, release.notes, release.Items)
 			if kept == render.KeptAbove {
 				app.Out.Warn("the description of %s has no generated list, or one that was edited; it is kept, and the new list goes below it", tag)
 			}
@@ -73,10 +73,16 @@ func newDescribeCmd(app *App) *cobra.Command {
 			w := descriptionWrite{target: target, existing: existing, body: body}
 
 			if dryRun {
-				return app.printDescription(w)
+				err = app.printDescription(w)
+			} else {
+				err = app.writeDescription(cmd.Context(), w, yes)
 			}
 
-			return app.writeDescription(cmd.Context(), w, yes)
+			if err != nil {
+				return err
+			}
+
+			return outcome(release.skipped)
 		},
 	}
 

@@ -142,7 +142,7 @@ func TestLink_RejectsAnUnknownSource(t *testing.T) {
 	}
 }
 
-// The closing references are read in the repository the digit scopes point at,
+// The closing references are read in the repository the issue scopes point at,
 // so both sources number the same issues.
 func TestLink_ScopeIssueRepo(t *testing.T) {
 	for _, command := range []string{"issues", "dump", "check-notes"} {

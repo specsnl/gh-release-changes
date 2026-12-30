@@ -66,7 +66,7 @@ func newDumpCmd(app *App) *cobra.Command {
 				return err
 			}
 
-			if unlinked := changes.UnlinkedPullRequests(release, details.Issues); len(unlinked) > 0 {
+			if unlinked := changes.UnlinkedPullRequests(release.Release, details.Issues); len(unlinked) > 0 {
 				more, err := source.Details(cmd.Context(), issueRepo, nil, unlinked)
 				if err != nil {
 					return err
@@ -77,42 +77,38 @@ func newDumpCmd(app *App) *cobra.Command {
 
 			refs := render.IssueRefs{IssueRepo: issueRepo, RelativeTo: release.Repo}
 
-			if _, err := io.WriteString(app.Stdout, render.Dump(release, details, refs)); err != nil {
+			if _, err := io.WriteString(app.Stdout, render.Dump(release.Release, details, refs)); err != nil {
 				return err
 			}
 
-			return app.warnUnreadable(details, refs)
+			return outcome(release.skipped | app.warnUnreadable(details, refs))
 		},
 	}
 
 	cmd.Flags().StringVar(&issueRepo, flagScopeIssueRepo, "",
-		"The OWNER/REPO the digit scopes of the titles point at (default: the source repository)")
+		"The OWNER/REPO the issue scopes of the titles point at (default: the source repository)")
 
 	return cmd
 }
 
 // warnUnreadable names every issue and pull request the dump could not read,
-// and turns them into the skipped outcome.
-func (a *App) warnUnreadable(details changes.Details, refs render.IssueRefs) error {
-	skipped := false
+// and returns the skipped outcome when there is one.
+func (a *App) warnUnreadable(details changes.Details, refs render.IssueRefs) exit.Code {
+	code := exit.OK
 
 	for _, n := range sortedKeys(details.UnreadableIssues) {
-		skipped = true
+		code = exit.Skipped
 
 		a.Out.Warn("issue %s could not be read and is noted in the dump: %s", refs.Ref(n), details.UnreadableIssues[n])
 	}
 
 	for _, n := range sortedKeys(details.UnreadablePullRequests) {
-		skipped = true
+		code = exit.Skipped
 
 		a.Out.Warn("pull request #%d could not be read and is noted in the dump: %s", n, details.UnreadablePullRequests[n])
 	}
 
-	if skipped {
-		return &exit.Err{Code: exit.Skipped}
-	}
-
-	return nil
+	return code
 }
 
 func sortedKeys(m map[int]string) []int {

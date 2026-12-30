@@ -19,7 +19,12 @@ var (
 	// itself is left to types.
 	titleRe = regexp.MustCompile(`^([a-z]+)(?:\(([^()]+)\))?(!)?: \s*\S`)
 
-	issueScopeRe = regexp.MustCompile(`^\d+$`)
+	issueScopeRe = regexp.MustCompile(`^#?(\d+)$`)
+
+	// titleRefRe matches a #N or GH-N reference, the latter in any case, as
+	// GitHub links gh-N too. It also matches a URL, which is skipped whole, so
+	// that nothing inside one is read as a reference.
+	titleRefRe = regexp.MustCompile(`https?://\S+|(?:#|(?i:GH)-)(\d+)\b`)
 )
 
 // types maps every accepted type — the PR-title action's defaults — to its
@@ -101,6 +106,12 @@ func parseLine(line string) (Item, bool) {
 
 	classify(&item)
 
+	for _, n := range titleRefs(item.Title) {
+		if !slices.Contains(item.Issues, n) {
+			item.candidates = append(item.candidates, n)
+		}
+	}
+
 	return item, true
 }
 
@@ -132,14 +143,8 @@ func classify(item *Item) {
 	}
 
 	for _, scope := range item.Scopes {
-		if !issueScopeRe.MatchString(scope) {
-			continue
-		}
-
-		// The pattern guarantees digits; only an absurdly long scope overflows.
-		n, err := strconv.Atoi(scope)
-		if err == nil && !slices.Contains(item.Issues, n) {
-			item.Issues = append(item.Issues, n)
+		if m := issueScopeRe.FindStringSubmatch(scope); m != nil {
+			item.Issues = appendIssue(item.Issues, m[1])
 		}
 	}
 
@@ -150,4 +155,33 @@ func classify(item *Item) {
 	if slices.Contains(item.Scopes, "deps") || slices.Contains(item.Scopes, "deps-dev") {
 		item.Group = GroupDependencies
 	}
+}
+
+// titleRefs returns the numbers title references as #N or GH-N, in title order
+// and deduplicated. A reference glued to what precedes it is not one, as in
+// [NoteRefs]; that leaves out OWNER/REPO#N too.
+func titleRefs(title string) []int {
+	var refs []int
+
+	for _, m := range titleRefRe.FindAllStringSubmatchIndex(title, -1) {
+		if m[2] < 0 || m[0] > 0 && gluedTo(title[m[0]-1]) {
+			continue
+		}
+
+		refs = appendIssue(refs, title[m[2]:m[3]])
+	}
+
+	return refs
+}
+
+// appendIssue adds the issue number digits spells to issues, unless it is
+// there already. Zero is a placeholder for "no issue", and a number too long
+// for an int is no issue either.
+func appendIssue(issues []int, digits string) []int {
+	n, err := strconv.Atoi(digits)
+	if err != nil || n == 0 || slices.Contains(issues, n) {
+		return issues
+	}
+
+	return append(issues, n)
 }

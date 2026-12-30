@@ -100,7 +100,11 @@ line on stderr says so; a failure to list the tags fails the run. Cobra rejects 
 Every rendering command starts with the same step, `App.loadRelease` in `internal/cmd/release.go`: create the
 `NotesSource`, generate the notes against `App.previousTag`, `changes.Parse` the body, and assemble a
 `changes.Release` with the resolved repository and the previous tag. Unclassified items are warned about there,
-once, on stderr. With `--link closing` it then asks the `ClosingSource` which issues the release's pull requests
+once, on stderr. When a title names a number outside its issue scopes (`changes.Candidates`), it asks the
+`CandidateSource` which of them are issues, and adds those with `changes.LinkCandidates`. That is skipped when the
+issue repository is not the source repository, where such a number is. One that could not be checked is warned about,
+and makes the `skipped` outcome of the `loadedRelease` it returns, which every command combines with its own through
+`outcome`. With `--link closing` it then asks the `ClosingSource` which issues the release's pull requests
 close, in the issue repository the command passes (its `--scope-issue-repo`, or the source repository), and
 merges them in with `changes.LinkClosing`; a failure there fails the run. A command then only turns the
 `Release` into its product on stdout:
@@ -116,7 +120,7 @@ merges them in with `changes.LinkClosing`; a failure there fails the run. A comm
 | `ticket`      | `ticket.go`     | The URL of the issue it created or updated from the ticket template; see [Release Ticket]({{< ref "./ticket.md" >}}) |
 
 `describe` looks up the release first, as the tag of a draft may not exist yet: its notes are generated up to the
-draft's target (`GenerateDraftNotes`). It then calls `App.loadReleaseNotes`, which also returns the generated body:
+draft's target (`GenerateDraftNotes`). It also uses the generated body, the `notes` of the `loadedRelease`:
 `render.Describe` takes "New Contributors" and "Full Changelog" from it (`changes.ParseTrailer`), and uses it to tell
 a list nobody edited from one somebody did (`changes.GeneratedList`). That one goes line by line. From the `## What's
 Changed` heading on, a line is generated when it is in the notes, a group heading of `sort`, or a line of the trailer;
@@ -136,12 +140,16 @@ An issue's linked pull requests are only known once it is read, so the release's
 product is written; the command then returns a silent `*exit.Err{Code: exit.Skipped}`, so the run exits `4`. A failure
 of either details call as a whole fails the run before anything is printed.
 
-`check-notes` makes no request beyond the notes. It reads the file (or stdin for `-`) after the tag is resolved
+`check-notes` makes no request beyond loading the release. It reads the file (or stdin for `-`) after the tag is resolved
 and before the notes are generated, so an unreadable file fails before the notes are requested. `changes.NoteRefs`
 extracts the references from the text, resolving a bare `#N` against `--relative-to`, and `changes.CheckNotes`
 compares them with `changes.ReferencedIssues` in the `--scope-issue-repo` repository and with the release's pull
 requests in the source repository. Both are pure, so the extraction rules are table tests. A difference is
 written to stdout and the command returns a silent `*exit.Err{Code: exit.Mismatch}`, so the run exits `2`.
+
+When no item has an issue, `issues` and `ticket` call `App.hintNoIssues` before they render: an info line on stderr
+with the number of `changes.Issueless` pull requests and the flags that are off and would show more.
+
 `issues` and `check-notes` share `checkIssueRepoFlags` and `issueRefs`, so the two flags default and validate
 the same way in both.
 

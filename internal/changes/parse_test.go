@@ -81,6 +81,30 @@ func TestParse_Rules(t *testing.T) {
 			},
 		},
 		{
+			name: "a # before an issue scope",
+			line: line("fix(57,#58): both", "octocat", "21"),
+			want: changes.Item{
+				PR: 21, Title: "fix(57,#58): both", Type: "fix", Scopes: []string{"57", "#58"}, Issues: []int{57, 58},
+				Author: "octocat", URL: prURL + "21", Group: changes.GroupFixes,
+			},
+		},
+		{
+			name: "the same issue with and without a # is listed once",
+			line: line("fix(57,#57): once (#57)", "octocat", "22"),
+			want: changes.Item{
+				PR: 22, Title: "fix(57,#57): once (#57)", Type: "fix", Scopes: []string{"57", "#57"}, Issues: []int{57},
+				Author: "octocat", URL: prURL + "22", Group: changes.GroupFixes,
+			},
+		},
+		{
+			name: "zero is a placeholder, not an issue",
+			line: line("fix(000,#0,0): no issue (#000, GH-000)", "octocat", "23"),
+			want: changes.Item{
+				PR: 23, Title: "fix(000,#0,0): no issue (#000, GH-000)", Type: "fix", Scopes: []string{"000", "#0", "0"},
+				Issues: []int{}, Author: "octocat", URL: prURL + "23", Group: changes.GroupFixes,
+			},
+		},
+		{
 			name: "chore is maintenance",
 			line: line("chore: update the changelog", "octocat", "11"),
 			want: changes.Item{
@@ -189,6 +213,8 @@ func TestParse_Unclassified(t *testing.T) {
 		"feat(12)!:missing space",
 		"feat(12+13): a plus is not a separator, but the title is still a title",
 		"Closes #12 and #13",
+		"#57: add an export",
+		"feature(#57)!: not a type (GH-58)",
 		"WIP",
 	} {
 		t.Run(title, func(t *testing.T) {

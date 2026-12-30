@@ -95,7 +95,7 @@ fragment closing on PullRequest {
 		node := data.Repository[pullRequestAlias(n)]
 		if node == nil {
 			return fmt.Errorf("read the closing references of pull request #%d of %s: %s",
-				n, c.Repo(), reasonFor(reasons, closingField, pullRequestAlias(n)))
+				n, c.Repo(), reasonFor(reasons, closingField, pullRequestAlias(n)).message)
 		}
 
 		refs := node.ClosingIssuesReferences

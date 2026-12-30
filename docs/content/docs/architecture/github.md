@@ -7,15 +7,16 @@ weight: 5
 [go-gh](https://github.com/cli/go-gh) end to end, so authentication, `GH_TOKEN`, `GH_HOST` and GitHub Enterprise
 hosts are resolved the way `gh` resolves them, and the tool never sees a token.
 
-| File         | Holds                                                                                |
-|--------------|--------------------------------------------------------------------------------------|
-| `client.go`  | `Client`: repository resolution, the go-gh REST and GraphQL clients, error mapping   |
-| `notes.go`   | `GenerateNotes`: the tag check, `generate-notes`, the previous tag from the response |
-| `tags.go`    | `Tags`: every tag of the repository, for the tag picker, through GraphQL             |
-| `issues.go`  | `Details`: issues and pull requests for `dump`; `IssueTitles` for `issues --titles`  |
-| `closing.go` | `ClosingIssues`: the issues each pull request closes, for `--link closing`           |
-| `ticket.go`  | `TicketTemplates`, `Tickets`, `CreateTicket`, `UpdateTicket`: the release ticket     |
-| `release.go` | `Release`, `UpdateReleaseBody`: the release `describe` writes to                     |
+| File            | Holds                                                                                |
+|-----------------|--------------------------------------------------------------------------------------|
+| `client.go`     | `Client`: repository resolution, the go-gh REST and GraphQL clients, error mapping   |
+| `notes.go`      | `GenerateNotes`: the tag check, `generate-notes`, the previous tag from the response |
+| `tags.go`       | `Tags`: every tag of the repository, for the tag picker, through GraphQL             |
+| `issues.go`     | `Details`: issues and pull requests for `dump`; `IssueTitles` for `issues --titles`  |
+| `candidates.go` | `CheckIssues`: which of the numbers in titles are issues                             |
+| `closing.go`    | `ClosingIssues`: the issues each pull request closes, for `--link closing`           |
+| `ticket.go`     | `TicketTemplates`, `Tickets`, `CreateTicket`, `UpdateTicket`: the release ticket     |
+| `release.go`    | `Release`, `UpdateReleaseBody`: the release `describe` writes to                     |
 
 ## The repository
 
@@ -91,6 +92,24 @@ labels, comments or pull requests, and the `pullRequest` fragment is left out wi
 numbers and errors work as for `Details`; the result is a `changes.IssueTitles` — the titles by number, and an
 `Unreadable` map with GitHub's message.
 
+## References in titles
+
+`CheckIssues(ctx, numbers)` says which of the `#N` and `GH-N` references in the titles are issues of the client's
+repository, with one query per 100 numbers:
+
+```graphql
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    n57: issueOrPullRequest(number: 57) { __typename }
+  }
+}
+```
+
+An `Issue` lands in `Issues` of the `changes.IssueCheck`. A `PullRequest`, and a `null` whose error has the type
+`NOT_FOUND`, is dropped and logged with `--debug`. Any other `null` — `FORBIDDEN`, for a token without Issues: read —
+lands in `Unreadable` with GitHub's message; `graphQLReasons` passes the type on to tell the two apart. `NOT_FOUND` on
+the repository itself is `ErrRepoNotFound`, so it does not pass for a release without issues.
+
 ## Closing references
 
 `ClosingIssues(ctx, issueRepo, pullRequests)` reads, for `--link closing`, the issues each pull request of the
@@ -149,8 +168,9 @@ through a `Client` of its own; see [Release Ticket]({{< ref "./ticket.md" >}}).
 
 Sentinels are wrapped with `%w` and the tag or repository they are about; the raw response is logged with
 `--debug`. `mapErrorFor` takes the permission a 403 is reported as needing: Contents: write for the notes and
-the other reads (`mapError`), the same and the workflow permission for writing a release, Issues: write for the ticket,
-Contents: read for its template and for reading a release. See [Error Handling]({{< ref "./error-handling.md" >}}).
+the other reads (`mapError`), Issues: read for the references in titles, Contents: write and the workflow permission
+for writing a release, Issues: write for the ticket, Contents: read for its template and for reading a release. See
+[Error Handling]({{< ref "./error-handling.md" >}}).
 
 ## The boundary for commands
 

@@ -16,7 +16,8 @@ import (
 // the release is referenced, and nothing outside it is.
 //
 // A difference is the answer to the question asked, not a failure: the report
-// is on stdout and the run exits 2 (mismatch).
+// is on stdout and the run exits 2 (mismatch), combined with 4 (skipped) when a
+// reference in a title could not be checked.
 func newCheckNotesCmd(app *App) *cobra.Command {
 	var scopeIssueRepo, relativeTo, file string
 
@@ -44,25 +45,26 @@ func newCheckNotesCmd(app *App) *cobra.Command {
 				return err
 			}
 
-			refs := issueRefs(release, scopeIssueRepo, relativeTo)
-			coverage := changes.CheckNotes(release, refs.IssueRepo, changes.NoteRefs(notes, refs.RelativeTo))
+			refs := issueRefs(release.Release, scopeIssueRepo, relativeTo)
+			coverage := changes.CheckNotes(release.Release, refs.IssueRepo, changes.NoteRefs(notes, refs.RelativeTo))
 
 			if _, err := io.WriteString(app.Stdout, render.CheckNotes(coverage, refs)); err != nil {
 				return err
 			}
 
+			code := release.skipped
 			if !coverage.Covered() {
-				return &exit.Err{Code: exit.Mismatch}
+				code |= exit.Mismatch
 			}
 
-			return nil
+			return outcome(code)
 		},
 	}
 
 	flags := cmd.Flags()
 	flags.StringVar(&file, "file", "", "The release notes to check, or - for stdin")
 	flags.StringVar(&scopeIssueRepo, flagScopeIssueRepo, "",
-		"The OWNER/REPO the digit scopes of the titles point at (default: the source repository)")
+		"The OWNER/REPO the issue scopes of the titles point at (default: the source repository)")
 	flags.StringVar(&relativeTo, flagRelativeTo, "",
 		"The OWNER/REPO a bare #N in the notes refers to, and the report is written relative to (default: the source repository)")
 	// Unreachable error: the flag was defined above.

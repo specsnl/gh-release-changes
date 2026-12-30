@@ -45,8 +45,7 @@ In display order:
 
 Items are listed in display order: by group as above, then by first issue number and PR number, with items
 without an issue last; dependencies by PR number. `scopes` and `issues` are always arrays, never `null`. An
-unclassified item has an empty `type`, empty `scopes` and `issues`, and `breaking: false` — unless
-`--link closing` gave it issues, see below.
+unclassified item has an empty `type`, empty `scopes`, and `breaking: false`; it can have `issues`.
 
 | Field          | Meaning                                                                                                                                     |
 |----------------|---------------------------------------------------------------------------------------------------------------------------------------------|
@@ -59,9 +58,10 @@ Unclassified items are listed and reported with a warning on stderr naming their
 
 ## `issue_sources`
 
-`issues` holds the digit scopes of the title. With [`--link closing`]({{< ref "./commands.md#closing-references" >}})
-it also holds the issues the pull request closes on GitHub, and every item gets an `issue_sources` object that
-says where each number came from:
+`issues` holds the issues [the title references]({{< ref "./commands.md#issue-references-in-titles" >}}): its issue
+scopes (`12` and `#12`), then every `#N` and `GH-N` elsewhere in it that GitHub says is an issue, each in title order.
+With [`--link closing`]({{< ref "./commands.md#closing-references" >}}) it also holds the issues the pull request
+closes on GitHub, and every item gets an `issue_sources` object that says where each number came from:
 
 ```json
 {
@@ -75,13 +75,13 @@ says where each number came from:
 }
 ```
 
-| Field     | Meaning                                                 |
-|-----------|---------------------------------------------------------|
-| `title`   | The digit scopes of the title, in title order           |
-| `closing` | The issues the pull request closes on GitHub, ascending |
+| Field     | Meaning                                                          |
+|-----------|------------------------------------------------------------------|
+| `title`   | The issues the title references, as in `issues` without `--link` |
+| `closing` | The issues the pull request closes on GitHub, ascending          |
 
 Both are always arrays, also when empty, and a number can be in both. `issues` is their union: the title's
-numbers first, then the closing ones that are not among them, ascending. Without `--link` the field is left
-out, so the document is exactly as before. More sources may be added as fields of `issue_sources`.
+issues first, then the closing ones that are not among them, ascending. Without `--link` the field is left
+out. More sources may be added as fields of `issue_sources`.
 
 How a line becomes an item is described in [Parser]({{< ref "../architecture/parser.md" >}}).

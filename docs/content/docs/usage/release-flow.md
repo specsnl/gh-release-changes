@@ -198,7 +198,7 @@ A patch for `v1.4.0` is a fix on the release branch, tagged `v1.4.1-rc.1` and `v
 
 ## Closing references in the flow
 
-`--link closing` also counts the issues a pull request closes, on top of the digit scopes of its title. A
+`--link closing` also counts the issues a pull request closes, on top of the ones its title references. A
 `docs: …` pull request with `Closes #20` in its description brings `#20` into the release only with the flag.
 
 Pass it to `ticket` and to `check-notes` both, or to neither:
