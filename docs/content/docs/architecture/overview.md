@@ -115,12 +115,16 @@ merges them in with `changes.LinkClosing`; a failure there fails the run. A comm
 | `check-notes` | `checknotes.go` | `render.CheckNotes` over the `changes.Coverage` of the notes file                                                    |
 | `ticket`      | `ticket.go`     | The URL of the issue it created or updated from the ticket template; see [Release Ticket]({{< ref "./ticket.md" >}}) |
 
-`describe` starts from `App.loadReleaseNotes`, which also returns the generated body: `render.Describe` takes "New
-Contributors" and "Full Changelog" from it (`changes.ParseTrailer`), and uses it to tell a list nobody edited from
-one somebody did (`changes.GeneratedList`). That one goes line by line. From the `## What's Changed` heading on, a
-line is generated when it is in the notes, a group heading of `sort`, or a line of the trailer; when a line that
-belongs to a list follows one that is not generated, the list was edited and is left alone. The part between the
-markers is replaced with `render.ReplaceGenerated`, as for `ticket`.
+`describe` looks up the release first, as the tag of a draft may not exist yet: its notes are generated up to the
+draft's target (`GenerateDraftNotes`). It then calls `App.loadReleaseNotes`, which also returns the generated body:
+`render.Describe` takes "New Contributors" and "Full Changelog" from it (`changes.ParseTrailer`), and uses it to tell
+a list nobody edited from one somebody did (`changes.GeneratedList`). That one goes line by line. From the `## What's
+Changed` heading on, a line is generated when it is in the notes, a group heading of `sort`, or a line of the trailer;
+when a line that belongs to a list follows one that is not generated, or something is added to the last item, the list
+was edited and is left alone. So is a heading without a generated line below it. When the notes have no "New
+Contributors", it is kept from the part that is replaced, and only from there: what is outside it stays in the
+description. The markers are those of `ticket`; one without the other is taken out, as a later run would pair it with
+the new ones.
 
 `dump` makes a second call after the notes, one GraphQL query per 25 numbers: it asks the `DetailsSource` for every
 issue the items reference (`changes.ReferencedIssues`) and for the features and fixes without one (`changes.Untracked`).

@@ -31,6 +31,10 @@ import (
 type NotesSource interface {
 	GenerateNotes(ctx context.Context, tag, previousTag string) (github.Notes, error)
 
+	// GenerateDraftNotes is GenerateNotes for the tag of a draft, which may not
+	// exist yet: the notes then go up to target, a branch or commit.
+	GenerateDraftNotes(ctx context.Context, tag, previousTag, target string) (github.Notes, error)
+
 	// Repo is the resolved source repository as OWNER/REPO — also when -R was
 	// not given and it came from the current directory.
 	Repo() string

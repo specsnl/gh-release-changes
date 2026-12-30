@@ -46,28 +46,46 @@ const (
 // [changes.GeneratedList] — replaced by one for items. notes is the
 // generate-notes body the items were parsed from.
 //
-// "New Contributors" is kept from existing when notes has none: GitHub leaves
-// it out when it generates the notes of an older release again.
+// "New Contributors" is kept from the generated part when notes has none:
+// GitHub leaves it out when it generates the notes of an older release again.
+// What is outside that part stays where it is, so it is not taken over.
 func Describe(existing, notes string, items []changes.Item) (string, DescriptionKept) {
+	start, end, ok := generatedPart(existing)
+	if !ok {
+		existing = withoutMarkers(existing)
+		start, end, ok = changes.GeneratedList(existing, notes)
+	}
+
 	trailer := changes.ParseTrailer(notes)
 	if len(trailer.NewContributors) == 0 {
-		trailer.NewContributors = changes.ParseTrailer(existing).NewContributors
+		trailer.NewContributors = changes.ParseTrailer(existing[start:end]).NewContributors
 	}
 
 	body := Description(items, trailer)
 
-	if strings.TrimSpace(existing) == "" {
-		return body, KeptAround
-	}
-
-	updated, replaced := ReplaceGenerated(existing, body)
-	if replaced {
-		return updated, KeptAround
-	}
-
-	if start, end, ok := changes.GeneratedList(existing, notes); ok {
+	if ok {
 		return existing[:start] + strings.TrimSuffix(body, "\n") + existing[end:], KeptAround
 	}
 
-	return updated, KeptAbove
+	if existing = strings.TrimRight(existing, "\r\n"); strings.TrimSpace(existing) == "" {
+		return body, KeptAround
+	}
+
+	return existing + "\n\n" + body, KeptAbove
+}
+
+// withoutMarkers takes the markers out of a description that has no complete
+// pair, with the line they are on when nothing else is. Next to the new pair, a
+// later run would take one that stays for the start or the end of that pair.
+func withoutMarkers(description string) string {
+	var b strings.Builder
+
+	for line := range strings.Lines(description) {
+		rest := strings.NewReplacer(GeneratedStart, "", GeneratedEnd, "").Replace(line)
+		if rest == line || strings.TrimSpace(rest) != "" {
+			b.WriteString(rest)
+		}
+	}
+
+	return b.String()
 }

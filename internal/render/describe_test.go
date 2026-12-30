@@ -44,6 +44,40 @@ func TestDescribe(t *testing.T) {
 			"new contributors, no longer generated", "## What's Changed\n" + describeChange + "\n" + describeNew + "\n" + describeLink,
 			describeNotes, withNew, render.KeptAround,
 		},
+		{
+			// They stay above, so a run that also put them in the new part would
+			// add one more every time.
+			"new contributors above an edited list", "## What's Changed\n* mine\n" + describeChange + "\n" + describeNew + "\n" + describeLink, describeNotes,
+			"## What's Changed\n* mine\n" + describeChange + "\n" + describeNew + "\n" + describeLink + "\n\n" + describeBlock + "\n", render.KeptAbove,
+		},
+		{
+			"new contributors above the markers", describeNew + "\n" + withNew, describeNotes,
+			describeNew + "\n" + withNew, render.KeptAround,
+		},
+		{
+			"their own list under GitHub's heading", "## What's Changed\n- Added X\n", describeNotes,
+			"## What's Changed\n- Added X\n\n" + describeBlock + "\n", render.KeptAbove,
+		},
+		{"the output of sort", render.Sort(changes.Parse(describeNotes)), describeNotes, describeBlock + "\n", render.KeptAround},
+		{"the output of sort, no changes", render.Sort(nil), describeNotes, describeBlock + "\n", render.KeptAround},
+		{
+			"the end marker removed", "Hello.\n\n" + strings.TrimSuffix(describeBlock, render.GeneratedEnd), describeNotes,
+			"Hello.\n\n" + describeBlock + "\n", render.KeptAround,
+		},
+		{
+			"the start marker removed", strings.TrimPrefix(describeBlock, render.GeneratedStart+"\n") + "\n\nBye.", describeNotes,
+			describeBlock + "\n\nBye.", render.KeptAround,
+		},
+		{
+			// With the old marker still there, the second run would replace
+			// everything from it on.
+			"an edited list with the end marker removed", render.GeneratedStart + "\n## What's Changed\n* mine\n" + describeChange, describeNotes,
+			"## What's Changed\n* mine\n" + describeChange + "\n" + describeBlock + "\n", render.KeptAbove,
+		},
+		{
+			"a marker in a line of text", "Hello. " + render.GeneratedStart + "\n", describeNotes,
+			"Hello. \n\n" + describeBlock + "\n", render.KeptAbove,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, kept := render.Describe(tc.existing, tc.notes, changes.Parse(tc.notes))

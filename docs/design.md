@@ -178,7 +178,8 @@ All four come from one source.
   description is kept whole, with the new part below it and a warning. That list is recognised line by line and not
   by comparing the whole text: GitHub leaves out "New Contributors" when it generates the notes of an older release
   again (4 of 26 releases measured differed, all only there). For the same reason that section is kept from the
-  description when the notes no longer have it. A change that is not in the notes counts as edited. The range is
+  description when the notes no longer have it. A change that is not in the notes counts as edited, and so does
+  anything added to the list; a line that was taken out does not, as a candidate's list is shorter too. The range is
   GitHub's choice, as for `sort`, so a candidate's description holds what changed since the one before.
   Confirmation, `--yes` and `--dry-run` are as for `ticket`.
 - **`.github/release.yml`:** `generate-notes` reads it by default. PRs it excludes are considered not worth
@@ -352,6 +353,7 @@ gh-release-changes/
     │   ├── items.go
     │   ├── sort.go
     │   ├── issues.go
+    │   ├── describe.go           # the grouped list in the release's description
     │   ├── dump.go
     │   ├── checknotes.go         # release notes against the issues of the release
     │   ├── ticket.go             # the release ticket: template lookup, find, create, update
@@ -364,6 +366,7 @@ gh-release-changes/
     │   ├── tags.go               # tag listing for the picker
     │   ├── issues.go             # issue / PR details for dump
     │   ├── closing.go            # the issues each pull request closes, for --link closing
+    │   ├── release.go            # find a release, published or draft, and write its description
     │   └── ticket.go             # ticket templates (contents API), find/create/update the ticket issue
     ├── checkout/                 # the local checkout: repository root, templates on disk
     ├── changes/                  # pure, no network
@@ -371,6 +374,7 @@ gh-release-changes/
     │   ├── parse.go              # generated-notes body → []Item (the parser rules)
     │   ├── sort.go               # grouping, ordering, issue deduplication
     │   ├── link.go               # the closing issues merged into the items (--link closing)
+    │   ├── trailer.go            # GitHub's list and trailer in a release description
     │   └── notes.go              # references in release notes, compared with the release
     ├── render/                   # pure: Release → sort Markdown, issue list, dump Markdown, ticket template
     ├── semver/                   # pure: tag ordering, a release's version (Masterminds/semver)
@@ -463,7 +467,7 @@ creates nothing. Users with read-only access cannot use the tool on a repo, and 
 
 `describe` edits the release with the same **Contents: write**. GitHub also wants the workflow permission when the
 release's commit has other workflow files than the default branch, and answers with a 404 without it, which is
-reported as `ErrForbidden` too.
+reported as `ErrForbidden` too. The `GITHUB_TOKEN` of Actions cannot get that permission.
 
 `ticket` also needs **Issues: write** on the repository it writes the ticket to. `ErrForbidden`'s own message is
 just `forbidden`: each call site adds the permission it needs, so the kind stays `forbidden` for both.

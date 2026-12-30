@@ -253,12 +253,17 @@ What somebody wrote in the description stays:
 | nothing                                          | adds the list                                               |
 | other text, or a list with a line that is edited | keeps all of it, and adds the list below it, with a warning |
 
+A line that somebody added to the list counts as an edit, and so does a list of your own below a `## What's Changed`
+heading. A line that somebody took out does not: the list is replaced, and the line is back. To leave pull requests
+out for good, exclude their label in `.github/release.yml`.
+
 - On a terminal the new description is shown and confirmed first. `--yes` writes without asking, and `--dry-run`
   prints the complete new description on stdout and writes nothing. Without a terminal and without either, a run
   that would write fails with `interactive_required`. A description that is up to date is not written.
 - Only the description changes: the title, the tag, and whether the release is a draft, a pre-release or the latest
   stay as they are. The release has to exist, as a draft or published; a tag without one fails with
-  `release_not_found`.
+  `release_not_found`. The tag of a draft does not have to exist yet: the list then goes up to the branch or commit the
+  draft makes it from, so run it again when more is merged before you publish.
 - A pull request that was renamed after the release was made counts as an edited line, as its old title is no longer
   in the notes GitHub generates.
 - The range is GitHub's choice, as for `sort`: a later candidate holds what changed since the one before, and the
@@ -284,6 +289,18 @@ steps:
 ```
 
 `describe` is in v0.5.0 and later.
+
+- goreleaser writes a changelog of its own, a list of commits, unless `.goreleaser.yml` says otherwise. `describe`
+  keeps that as text of yours and adds its list below it. Let goreleaser use GitHub's list, which is replaced:
+
+  ```yaml
+  changelog:
+    use: github-native
+  ```
+
+- The token of the workflow cannot get the workflow permission, whatever `permissions` says. When the release's
+  commit has other workflow files than the default branch, as on a release branch that changed them, the step fails
+  with `forbidden`. Use a token of a GitHub App or a person that has the permission, or run `describe` yourself.
 
 ## `issues`
 

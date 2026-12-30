@@ -30,6 +30,10 @@ type Release struct {
 	Body  string
 	URL   string
 	Draft bool
+
+	// Target is the branch or commit the tag is made from when it does not
+	// exist yet.
+	Target string
 }
 
 type releaseResponse struct {
@@ -38,14 +42,20 @@ type releaseResponse struct {
 	Body    string `json:"body"`
 	HTMLURL string `json:"html_url"`
 	Draft   bool   `json:"draft"`
+	Target  string `json:"target_commitish"`
 }
 
 func (r releaseResponse) release() Release {
-	return Release{ID: r.ID, Tag: r.TagName, Body: r.Body, URL: r.HTMLURL, Draft: r.Draft}
+	return Release{ID: r.ID, Tag: r.TagName, Body: r.Body, URL: r.HTMLURL, Draft: r.Draft, Target: r.Target}
 }
 
-// Release returns the release of tag, or ErrReleaseNotFound. GitHub's lookup by
-// tag only knows published releases, so a draft is looked up in the list.
+// needsReleaseRead is why reading a release is refused.
+const needsReleaseRead = "reading the release needs Contents: read access to the repository"
+
+// Release returns the release of tag, or ErrReleaseNotFound, or ErrTagNotFound
+// when there is no such tag either. GitHub's lookup by tag only knows published
+// releases, so a draft is looked up in the list. The tag of a draft does not
+// have to exist.
 func (c *Client) Release(ctx context.Context, tag string) (Release, error) {
 	var response releaseResponse
 
@@ -55,7 +65,7 @@ func (c *Client) Release(ctx context.Context, tag string) (Release, error) {
 	}
 
 	if statusOf(err) != http.StatusNotFound {
-		return Release{}, c.mapError(err, releasechanges.ErrReleaseNotFound, tag)
+		return Release{}, c.mapErrorFor(err, releasechanges.ErrRepoNotFound, c.Repo(), needsReleaseRead)
 	}
 
 	for page := 1; ; page++ {
@@ -65,7 +75,7 @@ func (c *Client) Release(ctx context.Context, tag string) (Release, error) {
 
 		err := c.rest.DoWithContext(ctx, http.MethodGet, c.repoPath()+"/releases?"+query.Encode(), nil, &releases)
 		if err != nil {
-			return Release{}, c.mapError(err, releasechanges.ErrRepoNotFound, c.Repo())
+			return Release{}, c.mapErrorFor(err, releasechanges.ErrRepoNotFound, c.Repo(), needsReleaseRead)
 		}
 
 		for _, r := range releases {
@@ -75,7 +85,12 @@ func (c *Client) Release(ctx context.Context, tag string) (Release, error) {
 		}
 
 		if len(releases) < releasesPage {
-			return Release{}, fmt.Errorf("%w: %s has no release for the tag %s", releasechanges.ErrReleaseNotFound, c.Repo(), tag)
+			if err := c.checkTag(ctx, tag); err != nil {
+				return Release{}, err
+			}
+
+			return Release{}, fmt.Errorf("%w: %s has no release for the tag %s (a draft is only visible with Contents: write access)",
+				releasechanges.ErrReleaseNotFound, c.Repo(), tag)
 		}
 	}
 }

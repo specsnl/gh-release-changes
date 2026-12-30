@@ -20,7 +20,7 @@ func Sort(items []changes.Item) string {
 
 	sections := changes.Sections(items)
 	if len(sections) == 0 {
-		b.WriteString("\nNo changes.\n")
+		b.WriteString("\n" + changes.NoChanges + "\n")
 
 		return b.String()
 	}

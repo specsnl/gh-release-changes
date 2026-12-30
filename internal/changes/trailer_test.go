@@ -50,6 +50,10 @@ func TestGeneratedList_FindsAListNobodyEdited(t *testing.T) {
 			"## What's Changed\n\n### Features\n\n" + changeA + "\n### Bug fixes\n\n* **Breaking:** " + strings.TrimSuffix(changeB[2:], "\n"), "\n",
 		},
 		{"no changes", "Hello.\n\n", changelog, "\n"},
+		{"the sort command's, no changes", "Hello.\n\n", "## What's Changed\n\nNo changes.", "\n\nBye.\n"},
+		{"a heading right below it", "", "## What's Changed\n" + changeA + strings.TrimSuffix(changeB, "\n"), "\n## Upgrading\n- Run it.\n"},
+		{"a heading like one of sort's below it", "", "## What's Changed\n" + strings.TrimSuffix(changeA, "\n"), "\n\n### Features\n\nOurs.\n"},
+		{"a list below the changelog", "", notes, "\n\n- and more\n"},
 	} {
 		for _, eol := range []string{"\n", "\r\n"} {
 			t.Run(tc.name+map[string]string{"\n": "", "\r\n": ", CRLF"}[eol], func(t *testing.T) {
@@ -79,6 +83,14 @@ func TestGeneratedList_LeavesAnEditedListAlone(t *testing.T) {
 		"the last title edited":       "## What's Changed\n" + changeB + edited,
 		"a line of their own":         "## What's Changed\n" + changeA + "* and more\n" + changeB,
 		"a line at the end":           "## What's Changed\n" + changeA + changeB + "* and more\n\n" + changelog,
+		"an item at the end":          "## What's Changed\n" + changeA + changeB + "* and more\n",
+		"an item after a blank line":  "## What's Changed\n" + changeA + changeB + "\n- and more\n",
+		"text in the last item":       "## What's Changed\n" + changeA + changeB + "\n  See the docs.\n",
+		"text right below the list":   "## What's Changed\n" + changeA + changeB + "and more\n",
+		"their own list":              "Intro.\n\n## What's Changed\n- Added X\n- Fixed Y\n\n## Upgrading\nRun it.\n",
+		"their own list, in groups":   "## What's Changed\n\n### Features\n\n* Added X\n",
+		"their own text":              "## What's Changed\n\nEverything.\n",
+		"only the heading":            "## What's Changed\n",
 		"a heading of their own":      "## What's Changed\n### Highlights\n" + changeA + changeB,
 		"the heading edited":          "## Changes\n" + changeA + changeB + "\n" + changelog,
 		"a list twice":                notes + "\n\nand\n\n" + notes,

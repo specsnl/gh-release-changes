@@ -17,14 +17,15 @@ const releaseURL = "https://github.com/example-org/web-components/releases/tag/v
 
 // fakeRelease is a DescriptionTarget with one release, or err.
 type fakeRelease struct {
-	body string
-	err  error
+	body  string
+	draft bool
+	err   error
 
 	written *string
 }
 
 func (f *fakeRelease) Release(_ context.Context, tag string) (github.Release, error) {
-	return github.Release{ID: 7, Tag: tag, Body: f.body, URL: releaseURL}, f.err
+	return github.Release{ID: 7, Tag: tag, Body: f.body, URL: releaseURL, Draft: f.draft, Target: "main"}, f.err
 }
 
 func (f *fakeRelease) UpdateReleaseBody(_ context.Context, id int64, body string) (github.Release, error) {
@@ -97,6 +98,35 @@ func TestDescribe_Writes(t *testing.T) {
 
 	if release.written != nil || stdout != releaseURL+"\n" || !strings.Contains(stderr, "is up to date") {
 		t.Errorf("a second run wrote %v; stdout, stderr = %q, %q", release.written, stdout, stderr)
+	}
+}
+
+// A draft can be for a tag that is only made when it is published, so its notes
+// go up to the target of the draft. A published release has its tag.
+func TestDescribe_Draft(t *testing.T) {
+	for _, draft := range []bool{true, false} {
+		notes := fixtureNotes(t, "final")
+		release := &fakeRelease{draft: draft}
+
+		app := appWith(notes)
+		app.NewDescriptionTarget = func(string) (cmd.DescriptionTarget, error) { return release, nil }
+
+		if _, _, _, err := runApp(t, app, nil, "--previous-tag", "v1.0.0", "describe", "v2.0.0", "--yes"); err != nil {
+			t.Fatalf("describe: %v", err)
+		}
+
+		if release.written == nil {
+			t.Error("nothing was written")
+		}
+
+		want := ""
+		if draft {
+			want = "main"
+		}
+
+		if notes.target != want || notes.tag != "v2.0.0" || notes.previousTag != "v1.0.0" {
+			t.Errorf("draft %t: notes for %s since %s up to %q, want up to %q", draft, notes.tag, notes.previousTag, notes.target, want)
+		}
 	}
 }
 

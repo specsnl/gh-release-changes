@@ -45,17 +45,22 @@ func newDescribeCmd(app *App) *cobra.Command {
 				return err
 			}
 
-			release, notes, err := app.loadReleaseNotes(cmd.Context(), tag, "")
-			if err != nil {
-				return err
-			}
-
 			target, err := app.NewDescriptionTarget(app.Repo)
 			if err != nil {
 				return err
 			}
 
 			existing, err := target.Release(cmd.Context(), tag)
+			if err != nil {
+				return err
+			}
+
+			var draftTarget string
+			if existing.Draft {
+				draftTarget = existing.Target
+			}
+
+			release, notes, err := app.loadReleaseNotes(cmd.Context(), tag, "", draftTarget)
 			if err != nil {
 				return err
 			}

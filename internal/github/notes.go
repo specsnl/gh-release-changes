@@ -45,10 +45,29 @@ func (c *Client) GenerateNotes(ctx context.Context, tag, previousTag string) (No
 		}
 	}
 
+	return c.generateNotes(ctx, tag, previousTag, "")
+}
+
+// GenerateDraftNotes is [Client.GenerateNotes] for the tag of a draft release,
+// which may not exist until the draft is published. Its notes then go up to
+// target, the branch or commit the tag will be made from; GitHub ignores target
+// when the tag exists.
+func (c *Client) GenerateDraftNotes(ctx context.Context, tag, previousTag, target string) (Notes, error) {
+	if previousTag != "" {
+		if err := c.checkTag(ctx, previousTag); err != nil {
+			return Notes{}, err
+		}
+	}
+
+	return c.generateNotes(ctx, tag, previousTag, target)
+}
+
+func (c *Client) generateNotes(ctx context.Context, tag, previousTag, target string) (Notes, error) {
 	request := struct {
 		TagName         string `json:"tag_name"`
 		PreviousTagName string `json:"previous_tag_name,omitempty"`
-	}{tag, previousTag}
+		TargetCommitish string `json:"target_commitish,omitempty"`
+	}{tag, previousTag, target}
 
 	payload, err := json.Marshal(request)
 	if err != nil {

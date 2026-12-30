@@ -322,7 +322,7 @@ func markGenerated(body string) (string, error) {
 }
 
 // ReplaceGenerated returns existing with its generated part replaced by the one
-// in body, which [TicketTemplate.Render] or [Description] made. Everything outside the markers
+// in body, which [TicketTemplate.Render] made. Everything outside the markers
 // is kept, so ticked boxes and answers written in the ticket survive.
 //
 // When existing has no complete marker pair — someone removed one — the
@@ -332,10 +332,8 @@ func ReplaceGenerated(existing, body string) (updated string, replaced bool) {
 	end := strings.Index(body, GeneratedEnd)
 	block := body[start : end+len(GeneratedEnd)]
 
-	if i := strings.Index(existing, GeneratedStart); i >= 0 {
-		if j := strings.Index(existing[i:], GeneratedEnd); j >= 0 {
-			return existing[:i] + block + existing[i+j+len(GeneratedEnd):], true
-		}
+	if i, j, ok := generatedPart(existing); ok {
+		return existing[:i] + block + existing[j:], true
 	}
 
 	existing = strings.TrimRight(existing, "\r\n")
@@ -344,4 +342,20 @@ func ReplaceGenerated(existing, body string) (updated string, replaced bool) {
 	}
 
 	return existing + "\n\n" + block + "\n", false
+}
+
+// generatedPart returns where the generated part of text is, as
+// text[start:end], the markers included.
+func generatedPart(text string) (start, end int, ok bool) {
+	start = strings.Index(text, GeneratedStart)
+	if start < 0 {
+		return 0, 0, false
+	}
+
+	length := strings.Index(text[start:], GeneratedEnd)
+	if length < 0 {
+		return 0, 0, false
+	}
+
+	return start, start + length + len(GeneratedEnd), true
 }

@@ -14,7 +14,7 @@ import (
 )
 
 func releaseJSON(id int, tag string, draft bool) string {
-	return fmt.Sprintf(`{"id":%d,"tag_name":%q,"body":"text","draft":%t,"html_url":"https://github.com/example-org/app/releases/%d"}`, id, tag, draft, id)
+	return fmt.Sprintf(`{"id":%d,"tag_name":%q,"body":"text","draft":%t,"target_commitish":"release/3","html_url":"https://github.com/example-org/app/releases/%d"}`, id, tag, draft, id)
 }
 
 func TestRelease_Published(t *testing.T) {
@@ -40,8 +40,10 @@ func TestRelease_Published(t *testing.T) {
 func TestRelease_Draft(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case strings.Contains(r.URL.Path, "/releases/tags/"):
+		case strings.Contains(r.URL.Path, "/releases/tags/"), strings.HasSuffix(r.URL.Path, "/git/ref/tags/v5"):
 			reply(w, http.StatusNotFound, nil, `{"message":"Not Found"}`)
+		case strings.Contains(r.URL.Path, "/git/ref/tags/"), r.URL.Path == "/repos/example-org/app":
+			reply(w, http.StatusOK, nil, `{}`)
 		case r.URL.Query().Get("page") == "1":
 			full := make([]string, 100)
 			for i := range full {
@@ -50,7 +52,7 @@ func TestRelease_Draft(t *testing.T) {
 
 			reply(w, http.StatusOK, nil, "["+strings.Join(full, ",")+"]")
 		default:
-			reply(w, http.StatusOK, nil, "["+releaseJSON(9, "v3", true)+"]")
+			reply(w, http.StatusOK, nil, "["+releaseJSON(8, "v4", false)+","+releaseJSON(9, "v3", true)+"]")
 		}
 	})
 
@@ -59,13 +61,49 @@ func TestRelease_Draft(t *testing.T) {
 		t.Fatalf("Release: %v", err)
 	}
 
-	if got.ID != 9 || !got.Draft {
+	if got.ID != 9 || !got.Draft || got.Target != "release/3" {
 		t.Errorf("release = %+v, want the draft", got)
 	}
 
 	_, err = newClientFor(t, handler, "example-org/app").Release(context.Background(), "v4")
 	if !errors.Is(err, releasechanges.ErrReleaseNotFound) || !strings.Contains(err.Error(), "v4") {
 		t.Errorf("error = %v, want ErrReleaseNotFound naming the tag", err)
+	}
+
+	_, err = newClientFor(t, handler, "example-org/app").Release(context.Background(), "v5")
+	if !errors.Is(err, releasechanges.ErrTagNotFound) || !strings.Contains(err.Error(), "v5") {
+		t.Errorf("error = %v, want ErrTagNotFound naming the tag", err)
+	}
+}
+
+func TestRelease_Failures(t *testing.T) {
+	forbidden := func(w http.ResponseWriter) { reply(w, http.StatusForbidden, nil, `{"message":"no"}`) }
+	missing := func(w http.ResponseWriter) { reply(w, http.StatusNotFound, nil, `{"message":"Not Found"}`) }
+
+	for _, tc := range []struct {
+		name        string
+		byTag, list func(http.ResponseWriter)
+		want        error
+		text        string
+	}{
+		{"forbidden", forbidden, nil, releasechanges.ErrForbidden, "Contents: read"},
+		{"the list forbidden", missing, forbidden, releasechanges.ErrForbidden, "Contents: read"},
+		{"no repository", missing, missing, releasechanges.ErrRepoNotFound, "example-org/app"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := newClientFor(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if strings.Contains(r.URL.Path, "/releases/tags/") {
+					tc.byTag(w)
+				} else {
+					tc.list(w)
+				}
+			}), "example-org/app")
+
+			_, err := client.Release(context.Background(), "v2")
+			if !errors.Is(err, tc.want) || !strings.Contains(err.Error(), tc.text) {
+				t.Errorf("error = %v, want %v naming %q", err, tc.want, tc.text)
+			}
+		})
 	}
 }
 

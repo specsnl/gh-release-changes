@@ -51,17 +51,22 @@ func ParseTrailer(body string) Trailer {
 	return t
 }
 
-// GeneratedList finds the list of changes in description that nobody edited —
-// GitHub's own, or the one the sort command prints — and returns where it is,
-// as description[start:end].
+// NoChanges is the line the sort command prints for a release without changes.
+const NoChanges = "No changes."
+
+// GeneratedList finds the list of changes in description that GitHub wrote, or
+// the sort command, and returns where it is, as description[start:end].
 //
 // The whole text is not compared with notes, the body generate-notes returns
 // now: GitHub leaves out "New Contributors" when it generates the notes of an
 // older release again. The list is recognised line by line instead, and every
 // change in it has to be in notes. One that is not was edited, or is outside
 // the range of notes; ok is then false, as there is no telling the two apart.
+// So it is when somebody added to the list, or wrote their own below its
+// heading. A line somebody took out cannot be seen: the list of an earlier
+// candidate is shorter too.
 func GeneratedList(description, notes string) (start, end int, ok bool) {
-	generated := map[string]bool{}
+	generated := map[string]bool{NoChanges: true}
 	for line := range strings.Lines(notes) {
 		generated[strings.TrimSpace(line)] = true
 	}
@@ -71,7 +76,8 @@ func GeneratedList(description, notes string) (start, end int, ok bool) {
 	var (
 		offset, commentStart = 0, -1
 		onlyChangelog        = !hasLine(description, whatsChanged)
-		closed               bool
+		last                 string // the last generated line
+		blank, closed        bool
 	)
 
 	for raw := range strings.Lines(description) {
@@ -81,12 +87,19 @@ func GeneratedList(description, notes string) (start, end int, ok bool) {
 
 		switch {
 		case line == "":
+			blank = true
+
+			continue
 		case start < 0 && strings.HasPrefix(line, configComment):
 			commentStart = lineStart
 		case start < 0 && (line == whatsChanged || onlyChangelog && strings.HasPrefix(line, fullChangelog)):
-			start, end = lineStart, lineEnd
+			start = lineStart
 			if commentStart >= 0 {
 				start = commentStart
+			}
+
+			if line != whatsChanged {
+				end = lineEnd
 			}
 		case start < 0 && isListLine(line):
 			// A list without the heading above it: somebody took it out.
@@ -94,16 +107,40 @@ func GeneratedList(description, notes string) (start, end int, ok bool) {
 		case start < 0:
 			commentStart = -1
 		case !closed && isGenerated(line, generated):
-			end = lineEnd
-		case isListLine(line):
-			// A part of the list below something that is not: it was edited.
+			// A heading only belongs to the list with something below it.
+			if !strings.HasPrefix(line, "#") {
+				end = lineEnd
+			}
+
+			last = line
+		case isListLine(line), !closed && continuesList(raw, last, blank):
+			// A part of the list below something that is not, or something
+			// added to its last item: it was edited.
 			return 0, 0, false
 		default:
 			closed = true
 		}
+
+		blank = false
 	}
 
-	return max(start, 0), end, start >= 0
+	if end == 0 {
+		return 0, 0, false
+	}
+
+	return start, end, true
+}
+
+// continuesList reports whether raw, a line below the generated line last, is
+// in the same Markdown list: another item, or more text of the last one. blank
+// is whether an empty line is between the two.
+func continuesList(raw, last string, blank bool) bool {
+	if !strings.HasPrefix(last, "* ") || strings.HasPrefix(raw, "#") {
+		return false
+	}
+
+	return !blank || strings.HasPrefix(raw, "* ") || strings.HasPrefix(raw, "- ") || strings.HasPrefix(raw, "+ ") ||
+		strings.HasPrefix(raw, " ") || strings.HasPrefix(raw, "\t")
 }
 
 func hasLine(text, want string) bool {

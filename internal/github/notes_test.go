@@ -182,8 +182,36 @@ func TestGenerateNotes_GitHubChoosesTheBase(t *testing.T) {
 		t.Errorf("tag_name = %v, want %q", fake.notesRequest["tag_name"], "v1.2.0")
 	}
 
-	if _, ok := fake.notesRequest["previous_tag_name"]; ok {
-		t.Errorf("previous_tag_name sent without --previous-tag: %v", fake.notesRequest)
+	for _, key := range []string{"previous_tag_name", "target_commitish"} {
+		if _, ok := fake.notesRequest[key]; ok {
+			t.Errorf("%s sent without one: %v", key, fake.notesRequest)
+		}
+	}
+}
+
+// The tag of a draft may not exist yet, so it is not checked; a previous tag
+// is.
+func TestGenerateDraftNotes(t *testing.T) {
+	fake := &fakeGitHub{repo: "example-org/app", tags: []string{"v1.0.0"}, body: finalBody}
+	client := newClient(t, fake, "example-org/app")
+
+	notes, err := client.GenerateDraftNotes(context.Background(), "v1.2.0", "v1.0.0", "main")
+	if err != nil {
+		t.Fatalf("GenerateDraftNotes: %v", err)
+	}
+
+	if notes.Body != finalBody {
+		t.Errorf("Body = %q, want the generated body as-is", notes.Body)
+	}
+
+	for key, want := range map[string]string{"tag_name": "v1.2.0", "previous_tag_name": "v1.0.0", "target_commitish": "main"} {
+		if fake.notesRequest[key] != want {
+			t.Errorf("%s = %v, want %q", key, fake.notesRequest[key], want)
+		}
+	}
+
+	if _, err := client.GenerateDraftNotes(context.Background(), "v1.2.0", "v0", "main"); !errors.Is(err, releasechanges.ErrTagNotFound) {
+		t.Errorf("error = %v, want ErrTagNotFound for the previous tag", err)
 	}
 }
 
