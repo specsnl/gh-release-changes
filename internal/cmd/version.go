@@ -18,16 +18,16 @@ const flagDontPrettify = "dont-prettify"
 func newVersionCmd(app *App) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "version",
-		Short: "Print the gh-release-changes version",
-		Long: `Print the gh-release-changes version.
+		Short: "Print the " + Name + " version",
+		Long: `Print the ` + Name + ` version.
 
 The version is a result, not narration, so it goes to stdout and can be
 captured:
 
-  gh release-changes version                  # gh-release-changes version 1.2.3
-  gh release-changes version --dont-prettify  # 1.2.3
+  ` + app.CommandName + ` version                  # ` + Name + ` version 1.2.3
+  ` + app.CommandName + ` version --dont-prettify  # 1.2.3
 
-The root flag "gh release-changes --version" is the same as "--dont-prettify".`,
+The root flag "` + app.CommandName + ` --version" is the same as "--dont-prettify".`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			bare, _ := cmd.Flags().GetBool(flagDontPrettify)
@@ -50,7 +50,7 @@ The root flag "gh release-changes --version" is the same as "--dont-prettify".`,
 // Shared with the root's --version, which is defined to mean exactly
 // `version --dont-prettify` — one function so the two cannot drift.
 func writeVersion(app *App, bare bool) error {
-	format := "gh-release-changes version %s\n"
+	format := Name + " version %s\n"
 	if bare {
 		format = "%s\n"
 	}

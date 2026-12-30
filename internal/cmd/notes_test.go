@@ -38,7 +38,7 @@ func (f *fakeNotes) Repo() string {
 
 // appWith returns an App whose NotesSource is fake.
 func appWith(fake *fakeNotes) *cmd.App {
-	app := cmd.NewApp()
+	app := cmd.NewApp(extensionCommand)
 	app.NewNotesSource = func(repo string) (cmd.NotesSource, error) {
 		fake.repo = repo
 
@@ -95,7 +95,7 @@ func TestNotes_Failure(t *testing.T) {
 }
 
 func TestNotes_ClientFailure(t *testing.T) {
-	app := cmd.NewApp()
+	app := cmd.NewApp(extensionCommand)
 	app.NewNotesSource = func(string) (cmd.NotesSource, error) {
 		return nil, errors.New("no repository here")
 	}

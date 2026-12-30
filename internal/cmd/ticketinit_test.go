@@ -33,7 +33,7 @@ func initRepo(t *testing.T) string {
 func assertInitFiles(t *testing.T, dir string) {
 	t.Helper()
 
-	for name, want := range render.InitTicketFiles() {
+	for name, want := range render.InitTicketFiles(extensionCommand) {
 		got, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
 			t.Errorf("%s was not written: %v", name, err)
@@ -119,7 +119,7 @@ func TestTicketInit_Stdout(t *testing.T) {
 		t.Fatalf("ticket init --stdout: %v", err)
 	}
 
-	files := render.InitTicketFiles()
+	files := render.InitTicketFiles(extensionCommand)
 	want := "==> ticket.md.tmpl <==\n" + files["ticket.md.tmpl"] + "\n==> checklist.md.tmpl <==\n" + files["checklist.md.tmpl"]
 
 	if stdout != want {

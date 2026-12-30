@@ -86,9 +86,15 @@ func DefaultTicketFiles() map[string]string {
 	return embedded("templates/default")
 }
 
-// InitTicketFiles returns the starter template set ticket init writes.
-func InitTicketFiles() map[string]string {
-	return embedded("templates/init")
+// InitTicketFiles returns the starter template set ticket init writes, with the
+// commands in its comments run as commandName.
+func InitTicketFiles(commandName string) map[string]string {
+	files := embedded("templates/init")
+	for name, text := range files {
+		files[name] = strings.ReplaceAll(text, "gh release-changes", commandName)
+	}
+
+	return files
 }
 
 func embedded(dir string) map[string]string {

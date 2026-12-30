@@ -1,4 +1,4 @@
-// Package cmd is the gh-release-changes command tree.
+// Package cmd is the release-changes command tree.
 //
 // One file per command, all of them leaves on the root built in [NewRootCmd].
 // The wiring that every command inherits — the stdout stream, the diagnostic
@@ -107,9 +107,13 @@ type TagPicker func(ctx context.Context, tags []string) (string, error)
 // persistent flags.
 //
 // Every command is built with the App and closes over it, so a test constructs
-// one App, points the root at buffers, and drives the tree. The zero-argument
-// [NewApp] is what main uses.
+// one App, points the root at buffers, and drives the tree. [NewApp] is what
+// main uses.
 type App struct {
+	// CommandName is what the user types to run the tool: Name, or "gh " and
+	// Name for the gh extension. Help, examples and hints show it.
+	CommandName string
+
 	// Stdout is where a command writes its product — the Markdown or the JSON —
 	// as-is. Nothing else goes here.
 	Stdout io.Writer
@@ -183,15 +187,18 @@ type App struct {
 	Confirm Confirmer
 }
 
-// NewApp creates an App over the process streams with a silent logger.
+// NewApp creates an App over the process streams with a silent logger, for a
+// tool the user runs as commandName.
 //
 // The streams and LogLevel are placeholders for the window before flags are
 // parsed — a failure during parsing still has somewhere to go — and all of them
 // are replaced in PersistentPreRunE by equivalents over the command's own
 // streams. A command that reads them is therefore always reading the test's
 // buffers under test.
-func NewApp() *App {
+func NewApp(commandName string) *App {
 	return &App{
+		CommandName: commandName,
+
 		Stdout:   os.Stdout,
 		Stdin:    os.Stdin,
 		Stderr:   os.Stderr,

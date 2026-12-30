@@ -3,6 +3,9 @@ title: Commands
 weight: 3
 ---
 
+These pages show the gh extension. The Homebrew binary runs the same commands as `release-changes …`, and `--help`
+and the hints in errors show whichever form fits the install.
+
 ```text
 gh release-changes [-R [HOST/]OWNER/REPO]      default: the repository of the current directory
                    [--previous-tag <tag>]      default: GitHub's choice
@@ -162,7 +165,7 @@ it writes the ticket to; its 403 says so, with the same `forbidden` kind.
 Prints the version to stdout, so it can be captured:
 
 ```shell
-gh release-changes version                    # gh-release-changes version 1.2.3
+gh release-changes version                    # release-changes version 1.2.3
 gh release-changes version --dont-prettify    # 1.2.3
 gh release-changes --version                  # 1.2.3   — identical to --dont-prettify
 ```

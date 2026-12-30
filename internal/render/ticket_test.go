@@ -26,7 +26,7 @@ func exampleVars(t *testing.T) map[string]string {
 
 	vars := map[string]string{}
 
-	for _, m := range regexp.MustCompile(`--var (\w+)=(\S+)`).FindAllStringSubmatch(render.InitTicketFiles()["ticket.md.tmpl"], -1) {
+	for _, m := range regexp.MustCompile(`--var (\w+)=(\S+)`).FindAllStringSubmatch(render.InitTicketFiles("release-changes")["ticket.md.tmpl"], -1) {
 		vars[m[1]] = m[2]
 	}
 
@@ -92,7 +92,7 @@ func TestTicket_Golden(t *testing.T) {
 		wantTitle        string
 	}{
 		{"default", "v2.0.0", render.DefaultTicketTitle, render.DefaultTicketFiles(), nil, "Release 2.0.0"},
-		{"init", "v1.4.0-rc.1", "", render.InitTicketFiles(), exampleVars(t), "Release 1.4.0-rc.1"},
+		{"init", "v1.4.0-rc.1", "", render.InitTicketFiles("release-changes"), exampleVars(t), "Release 1.4.0-rc.1"},
 		{"custom", "v2.0.0", "WOO: release {{ .Version }} naar {{ .Vars.environment }}", custom,
 			map[string]string{"environment": "PROD"}, "WOO: release 2.0.0 naar PROD"},
 	} {
@@ -323,7 +323,7 @@ func TestInitTemplate_UsesEveryField(t *testing.T) {
 
 	used := map[string]bool{}
 
-	for name, text := range render.InitTicketFiles() {
+	for name, text := range render.InitTicketFiles("release-changes") {
 		set, err := template.New(name).Funcs(funcs).Parse(text)
 		if err != nil {
 			t.Fatalf("parse %s: %v", name, err)

@@ -39,7 +39,7 @@ func newTicketInitCmd(app *App) *cobra.Command {
 		Long:  ticketInitLong,
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			files := render.InitTicketFiles()
+			files := render.InitTicketFiles(app.CommandName)
 
 			names := slices.Sorted(func(yield func(string) bool) {
 				for name := range files {
