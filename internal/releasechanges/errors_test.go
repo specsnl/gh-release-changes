@@ -23,6 +23,7 @@ var allSentinels = []struct {
 }{
 	{"ErrRepoNotFound", releasechanges.ErrRepoNotFound, "repo_not_found"},
 	{"ErrTagNotFound", releasechanges.ErrTagNotFound, "tag_not_found"},
+	{"ErrReleaseNotFound", releasechanges.ErrReleaseNotFound, "release_not_found"},
 	{"ErrForbidden", releasechanges.ErrForbidden, "forbidden"},
 	{"ErrInteractiveRequired", releasechanges.ErrInteractiveRequired, "interactive_required"},
 	{"ErrInvalidRepoRef", releasechanges.ErrInvalidRepoRef, "invalid_repo_ref"},

@@ -35,11 +35,11 @@ import (
 	"github.com/specsnl/gh-release-changes/internal/releasechanges"
 )
 
-// The markers around the generated part of a ticket. An update rewrites what
-// is between them and leaves the rest of the body alone.
+// The markers around the generated part of a ticket or a release description.
+// An update rewrites what is between them and leaves the rest of the body alone.
 const (
-	TicketStart = "<!-- gh-release-changes:start -->"
-	TicketEnd   = "<!-- gh-release-changes:end -->"
+	GeneratedStart = "<!-- gh-release-changes:start -->"
+	GeneratedEnd   = "<!-- gh-release-changes:end -->"
 )
 
 // DefaultTicketTitle is the title of a ticket whose template sets none in its
@@ -269,7 +269,7 @@ func splitFrontMatter(text string) (frontMatter, string, error) {
 // "<no value>"; a failure is ErrTemplate.
 //
 // The title is folded onto one line. The body always holds the generated part
-// between [TicketStart] and [TicketEnd]: a template without the markers is
+// between [GeneratedStart] and [GeneratedEnd]: a template without the markers is
 // generated as a whole, and one holding them other than once each, start
 // first, fails.
 func (t *TicketTemplate) Render(title string, data TicketData) (string, string, error) {
@@ -304,7 +304,7 @@ func (t *TicketTemplate) Render(title string, data TicketData) (string, string, 
 }
 
 func markGenerated(body string) (string, error) {
-	starts, ends := strings.Count(body, TicketStart), strings.Count(body, TicketEnd)
+	starts, ends := strings.Count(body, GeneratedStart), strings.Count(body, GeneratedEnd)
 
 	switch {
 	case starts == 0 && ends == 0:
@@ -312,12 +312,12 @@ func markGenerated(body string) (string, error) {
 			body += "\n"
 		}
 
-		return TicketStart + "\n" + body + TicketEnd + "\n", nil
-	case starts == 1 && ends == 1 && strings.Index(body, TicketStart) < strings.Index(body, TicketEnd):
+		return GeneratedStart + "\n" + body + GeneratedEnd + "\n", nil
+	case starts == 1 && ends == 1 && strings.Index(body, GeneratedStart) < strings.Index(body, GeneratedEnd):
 		return body, nil
 	default:
 		return "", fmt.Errorf("it renders %d %s and %d %s; want each once, start first, or neither",
-			starts, TicketStart, ends, TicketEnd)
+			starts, GeneratedStart, ends, GeneratedEnd)
 	}
 }
 
@@ -328,14 +328,12 @@ func markGenerated(body string) (string, error) {
 // When existing has no complete marker pair — someone removed one — the
 // generated part is appended instead, and replaced reports false.
 func ReplaceGenerated(existing, body string) (updated string, replaced bool) {
-	start := strings.Index(body, TicketStart)
-	end := strings.Index(body, TicketEnd)
-	block := body[start : end+len(TicketEnd)]
+	start := strings.Index(body, GeneratedStart)
+	end := strings.Index(body, GeneratedEnd)
+	block := body[start : end+len(GeneratedEnd)]
 
-	if i := strings.Index(existing, TicketStart); i >= 0 {
-		if j := strings.Index(existing[i:], TicketEnd); j >= 0 {
-			return existing[:i] + block + existing[i+j+len(TicketEnd):], true
-		}
+	if i, j, ok := generatedPart(existing); ok {
+		return existing[:i] + block + existing[j:], true
 	}
 
 	existing = strings.TrimRight(existing, "\r\n")
@@ -344,4 +342,20 @@ func ReplaceGenerated(existing, body string) (updated string, replaced bool) {
 	}
 
 	return existing + "\n\n" + block + "\n", false
+}
+
+// generatedPart returns where the generated part of text is, as
+// text[start:end], the markers included.
+func generatedPart(text string) (start, end int, ok bool) {
+	start = strings.Index(text, GeneratedStart)
+	if start < 0 {
+		return 0, 0, false
+	}
+
+	length := strings.Index(text[start:], GeneratedEnd)
+	if length < 0 {
+		return 0, 0, false
+	}
+
+	return start, start + length + len(GeneratedEnd), true
 }

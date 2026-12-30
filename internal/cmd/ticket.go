@@ -356,12 +356,12 @@ func (a *App) planTicket(ctx context.Context, w *ticketWrite, version string, re
 	body, replaced := render.ReplaceGenerated(matches[0].Body, w.body)
 	if !replaced && requireMarkers {
 		return fmt.Errorf("%w: %s#%d has no %s … %s block to replace; put the markers back, or run without --require-markers to append it",
-			releasechanges.ErrTicketMarkersMissing, w.target.Repo(), matches[0].Number, render.TicketStart, render.TicketEnd)
+			releasechanges.ErrTicketMarkersMissing, w.target.Repo(), matches[0].Number, render.GeneratedStart, render.GeneratedEnd)
 	}
 
 	if !replaced {
 		a.Out.Warn("%s#%d has no %s … %s block; the generated part is appended",
-			w.target.Repo(), matches[0].Number, render.TicketStart, render.TicketEnd)
+			w.target.Repo(), matches[0].Number, render.GeneratedStart, render.GeneratedEnd)
 	}
 
 	w.existing, w.body = &matches[0], body
@@ -412,12 +412,7 @@ func (a *App) writeTicket(ctx context.Context, w ticketWrite, yes bool) error {
 			return err
 		}
 
-		confirm := a.Confirm
-		if confirm == nil {
-			confirm = a.confirm
-		}
-
-		ok, err := confirm(ctx, verb+" "+w.subject()+"?")
+		ok, err := a.ask(ctx, verb+" "+w.subject()+"?")
 		if err != nil {
 			return err
 		}
@@ -455,6 +450,15 @@ func (a *App) writeTicket(ctx context.Context, w ticketWrite, yes bool) error {
 // tag picker.
 func (a *App) canConfirm() bool {
 	return a.Confirm != nil || (output.IsTTY(a.Stdin) && output.IsTTY(a.Stdout))
+}
+
+// ask puts question to the user, through Confirm when it is set.
+func (a *App) ask(ctx context.Context, question string) (bool, error) {
+	if a.Confirm != nil {
+		return a.Confirm(ctx, question)
+	}
+
+	return a.confirm(ctx, question)
 }
 
 // confirm is the real question: a huh Confirm on stderr, reading stdin.

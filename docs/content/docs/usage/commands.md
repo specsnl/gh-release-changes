@@ -16,6 +16,8 @@ gh release-changes [-R [HOST/]OWNER/REPO]      default: the repository of the cu
 │
 ├── items [<tag>]                              JSON contract
 ├── sort [<tag>]                               grouped "What's Changed" Markdown
+├── describe [<tag>]                           the grouped list in the release's description
+│     [--dry-run | --yes]
 ├── issues [<tag>]                             plain issue list per group
 │     [--scope-issue-repo owner/repo]          default: the source repo
 │     [--relative-to owner/repo]               default: the source repo
@@ -158,7 +160,8 @@ Authentication is `gh`'s own: `gh auth login`, `GH_TOKEN`, and `GH_HOST` or `-R 
 Enterprise. Generating release notes needs **Contents: write** on the repository, even though nothing is
 created; with read access only, a run fails with `forbidden`. A repository that does not exist, or that the
 token cannot see, fails with `repo_not_found`. [`ticket`](#ticket) also needs **Issues: write** on the repository
-it writes the ticket to; its 403 says so, with the same `forbidden` kind.
+it writes the ticket to; its 403 says so, with the same `forbidden` kind. [`describe`](#describe) needs the workflow
+permission too when the release's commit has other workflow files than the default branch.
 
 ## `version`
 
@@ -212,7 +215,92 @@ Prints the grouped "What's Changed" list as Markdown on stdout, for developers a
 - Unclassified items are named in a warning on stderr, as for `items`.
 
 The output is stable — the same release always renders the same bytes — so it can be pasted into a release
-description, or compared by a script, as is.
+description, or compared by a script, as is. [`describe`](#describe) puts it there for you.
+
+## `describe`
+
+```shell
+gh release-changes [-R OWNER/REPO] [--previous-tag <tag> | --since-final] describe [<tag>] [--dry-run | --yes]
+```
+
+Puts the list of [`sort`](#sort) in the description of an existing GitHub release, followed by GitHub's own "New
+Contributors" and "Full Changelog", and prints the release's URL:
+
+```markdown
+Your own introduction, which every run leaves alone.
+
+<!-- gh-release-changes:start -->
+## What's Changed
+
+### Features
+
+* feat(14): add an export by @bob in https://github.com/owner/repo/pull/30
+
+## New Contributors
+
+* @bob made their first contribution in https://github.com/owner/repo/pull/30
+
+**Full Changelog**: https://github.com/owner/repo/compare/v1.0.0...v1.1.0
+<!-- gh-release-changes:end -->
+```
+
+What somebody wrote in the description stays:
+
+| The description has                              | A run                                                       |
+|--------------------------------------------------|-------------------------------------------------------------|
+| the markers                                      | replaces only what is between them                          |
+| a list from GitHub or `sort` that nobody edited  | replaces that list, and keeps the text around it            |
+| nothing                                          | adds the list                                               |
+| other text, or a list with a line that is edited | keeps all of it, and adds the list below it, with a warning |
+
+A line that somebody added to the list counts as an edit, and so does a list of your own below a `## What's Changed`
+heading. A line that somebody took out does not: the list is replaced, and the line is back. To leave pull requests
+out for good, exclude their label in `.github/release.yml`.
+
+- On a terminal the new description is shown and confirmed first. `--yes` writes without asking, and `--dry-run`
+  prints the complete new description on stdout and writes nothing. Without a terminal and without either, a run
+  that would write fails with `interactive_required`. A description that is up to date is not written.
+- Only the description changes: the title, the tag, and whether the release is a draft, a pre-release or the latest
+  stay as they are. The release has to exist, as a draft or published; a tag without one fails with
+  `release_not_found`. The tag of a draft does not have to exist yet: the list then goes up to the branch or commit the
+  draft makes it from, so run it again when more is merged before you publish.
+- A pull request that was renamed after the release was made counts as an edited line, as its old title is no longer
+  in the notes GitHub generates.
+- The range is GitHub's choice, as for `sort`: a later candidate holds what changed since the one before, and the
+  final the whole release. `--since-final` gives every candidate the whole release.
+
+### In a release workflow
+
+Run it after the step that makes the release, and every release gets the grouped list:
+
+```yaml
+permissions:
+  contents: write
+
+steps:
+  # … the step that creates the release, such as goreleaser
+  - name: Group the changes in the release description
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    run: |
+      gh extension install specsnl/gh-release-changes --pin v0.5.0
+      gh release-changes -R "$GITHUB_REPOSITORY" describe "$TAG" --yes
+```
+
+`describe` is in v0.5.0 and later.
+
+- goreleaser writes a changelog of its own, a list of commits, unless `.goreleaser.yml` says otherwise. `describe`
+  keeps that as text of yours and adds its list below it. Let goreleaser use GitHub's list, which is replaced:
+
+  ```yaml
+  changelog:
+    use: github-native
+  ```
+
+- The token of the workflow cannot get the workflow permission, whatever `permissions` says. When the release's
+  commit has other workflow files than the default branch, as on a release branch that changed them, the step fails
+  with `forbidden`. Use a token of a GitHub App or a person that has the permission, or run `describe` yourself.
 
 ## `issues`
 

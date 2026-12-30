@@ -15,6 +15,7 @@ hosts are resolved the way `gh` resolves them, and the tool never sees a token.
 | `issues.go`  | `Details`: issues and pull requests for `dump`; `IssueTitles` for `issues --titles`  |
 | `closing.go` | `ClosingIssues`: the issues each pull request closes, for `--link closing`           |
 | `ticket.go`  | `TicketTemplates`, `Tickets`, `CreateTicket`, `UpdateTicket`: the release ticket     |
+| `release.go` | `Release`, `UpdateReleaseBody`: the release `describe` writes to                     |
 
 ## The repository
 
@@ -37,7 +38,11 @@ reaches that host's API.
 4. Instead of the `POST`, after a tag check that got a 404 or 409: `GET /repos/{owner}/{repo}`, to tell a
    missing repository from a missing tag, which are both a 404 on the ref lookup.
 
-The release body is never read: it is editable, the generated notes are not.
+The changes are never read from the release body: it is editable, the generated notes are not.
+
+`GenerateDraftNotes(ctx, tag, previousTag, target)` does the same for the tag of a draft release, without step 1. That
+tag may not exist until the draft is published, so `target_commitish` is sent too: the branch or commit it will be made
+from, which GitHub ignores when the tag exists.
 
 The result is a `Notes{Body, PreviousTag}`. `PreviousTag` is the previous tag passed in when there is one, and otherwise
 read from the `**Full Changelog**: …/compare/<previous>...<tag>` line GitHub ends the body with. A first release links
@@ -123,25 +128,34 @@ through a `Client` of its own; see [Release Ticket]({{< ref "./ticket.md" >}}).
 - `CreateTicket` and `UpdateTicket`: `POST /repos/{owner}/{repo}/issues`, and `PATCH …/issues/{number}` with
   the title and body only.
 
+## The release description
+
+- `Release(ctx, tag)`: `GET /repos/{owner}/{repo}/releases/tags/{tag}`. That only finds published releases, so after
+  a 404 a draft of the tag is looked for in `GET …/releases?per_page=100`, page by page until a short one. When there
+  is no draft either, the tag check of `GenerateNotes` tells `ErrReleaseNotFound` from `ErrTagNotFound`.
+- `UpdateReleaseBody(ctx, id, body)`: `PATCH …/releases/{id}` with only the `body`, so the title and the draft,
+  pre-release and latest state stay as they are.
+
 ## Error mapping
 
 | Response                                  | Error                                      |
 |-------------------------------------------|--------------------------------------------|
 | 404 or 409 (empty repository) on a tag    | `ErrTagNotFound`, or `ErrRepoNotFound`     |
 | 404 on `generate-notes` or the repository | `ErrRepoNotFound`                          |
+| 404 on writing a release                  | `ErrForbidden`: it was read just before    |
 | 403                                       | `ErrForbidden`, with the permission needed |
 | 403 with `X-RateLimit-Remaining: 0`       | go-gh's error, unmapped — not a permission |
 | anything else (5xx, network)              | go-gh's error, unmapped                    |
 
 Sentinels are wrapped with `%w` and the tag or repository they are about; the raw response is logged with
 `--debug`. `mapErrorFor` takes the permission a 403 is reported as needing: Contents: write for the notes and
-the other reads (`mapError`), Issues: write for the ticket, Contents: read for its template. See
-[Error Handling]({{< ref "./error-handling.md" >}}).
+the other reads (`mapError`), the same and the workflow permission for writing a release, Issues: write for the ticket,
+Contents: read for its template and for reading a release. See [Error Handling]({{< ref "./error-handling.md" >}}).
 
 ## The boundary for commands
 
 Commands do not use `*github.Client` directly. `cmd.App` holds a `NewNotesSource` factory returning the
-`NotesSource` interface — `GenerateNotes`, and `Repo` for the resolved `OWNER/REPO` — and a `NewDetailsSource`
+`NotesSource` interface — `GenerateNotes`, `GenerateDraftNotes`, and `Repo` for the resolved `OWNER/REPO` — and a `NewDetailsSource`
 factory returning the `DetailsSource` interface (`Details`), a `NewTitleSource` factory returning the
 `TitleSource` interface (`IssueTitles`), a `NewTagSource` factory returning the `TagSource` interface
 (`Tags`), a `NewClosingSource` factory returning the `ClosingSource` interface (`ClosingIssues`), a

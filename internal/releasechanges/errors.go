@@ -30,6 +30,10 @@ var (
 	// default branch instead — so the tag is checked before the call.
 	ErrTagNotFound = errors.New("tag not found")
 
+	// ErrReleaseNotFound is returned when the tag exists but has no GitHub
+	// release, published or draft, whose description could be written.
+	ErrReleaseNotFound = errors.New("release not found")
+
 	// ErrForbidden is returned when GitHub refuses the call with a 403. The call
 	// site adds the permission it needs: generate-notes needs Contents: write
 	// even though it creates nothing, so a user with read access hits this, and
@@ -77,6 +81,8 @@ func KindOf(err error) string {
 		return "repo_not_found"
 	case errors.Is(err, ErrTagNotFound):
 		return "tag_not_found"
+	case errors.Is(err, ErrReleaseNotFound):
+		return "release_not_found"
 	case errors.Is(err, ErrForbidden):
 		return "forbidden"
 	case errors.Is(err, ErrInteractiveRequired):

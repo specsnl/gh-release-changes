@@ -19,13 +19,19 @@ type fakeNotes struct {
 	notes github.Notes
 	err   error
 
-	repo, tag, previousTag string
+	repo, tag, previousTag, target string
 }
 
 func (f *fakeNotes) GenerateNotes(_ context.Context, tag, previousTag string) (github.Notes, error) {
 	f.tag, f.previousTag = tag, previousTag
 
 	return f.notes, f.err
+}
+
+func (f *fakeNotes) GenerateDraftNotes(ctx context.Context, tag, previousTag, target string) (github.Notes, error) {
+	f.target = target
+
+	return f.GenerateNotes(ctx, tag, previousTag)
 }
 
 func (f *fakeNotes) Repo() string {

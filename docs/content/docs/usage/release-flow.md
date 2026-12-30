@@ -163,11 +163,16 @@ git push origin v1.4.0
 gh release-changes --link closing ticket v1.4.0 --var environment=prod
 ```
 
-GitHub compares the final with `v1.3.0`, so `sort` gives the whole release for the GitHub release:
+GitHub compares the final with `v1.3.0`, so `describe` puts the whole release in the description of the GitHub
+release. What you write above the list stays when it runs again:
 
 ```shell
-gh release create v1.4.0 --verify-tag --title v1.4.0 --notes-file <(gh release-changes sort v1.4.0)
+gh release create v1.4.0 --verify-tag --title v1.4.0 --notes "Release notes: docs/release-notes/1.4.0.md"
+gh release-changes describe v1.4.0
 ```
+
+A description without a generated list gets a warning that the list was added below it, which is what you want here.
+A [release workflow]({{< ref "./commands.md#in-a-release-workflow" >}}) can run `describe` for you.
 
 ### 5. Merge back into `main`
 

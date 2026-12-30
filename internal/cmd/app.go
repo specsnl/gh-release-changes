@@ -31,6 +31,10 @@ import (
 type NotesSource interface {
 	GenerateNotes(ctx context.Context, tag, previousTag string) (github.Notes, error)
 
+	// GenerateDraftNotes is GenerateNotes for the tag of a draft, which may not
+	// exist yet: the notes then go up to target, a branch or commit.
+	GenerateDraftNotes(ctx context.Context, tag, previousTag, target string) (github.Notes, error)
+
 	// Repo is the resolved source repository as OWNER/REPO — also when -R was
 	// not given and it came from the current directory.
 	Repo() string
@@ -87,6 +91,15 @@ type TicketTarget interface {
 	Tickets(ctx context.Context, labels []string) ([]github.Ticket, error)
 	CreateTicket(ctx context.Context, title, body string, labels []string) (github.Ticket, error)
 	UpdateTicket(ctx context.Context, number int, title, body string) (github.Ticket, error)
+
+	Repo() string
+}
+
+// DescriptionTarget finds the GitHub release of a tag and writes its
+// description. *github.Client is the implementation; a test substitutes a fake.
+type DescriptionTarget interface {
+	Release(ctx context.Context, tag string) (github.Release, error)
+	UpdateReleaseBody(ctx context.Context, id int64, body string) (github.Release, error)
 
 	Repo() string
 }
@@ -178,11 +191,15 @@ type App struct {
 	// form of Repo; a test replaces it.
 	NewTicketTarget func(repo string) (TicketTarget, error)
 
+	// NewDescriptionTarget creates the DescriptionTarget for a repository
+	// reference in the form of Repo; a test replaces it.
+	NewDescriptionTarget func(repo string) (DescriptionTarget, error)
+
 	// PickTag is the tag picker. Nil means the real huh Select, which is only
 	// shown on a terminal.
 	PickTag TagPicker
 
-	// Confirm asks before ticket writes. Nil means the real huh Confirm, which
+	// Confirm asks before ticket or describe writes. Nil means the real huh Confirm, which
 	// is only shown on a terminal.
 	Confirm Confirmer
 }
@@ -223,6 +240,9 @@ func NewApp(commandName string) *App {
 			return github.New(repo)
 		},
 		NewTicketTarget: func(repo string) (TicketTarget, error) {
+			return github.New(repo)
+		},
+		NewDescriptionTarget: func(repo string) (DescriptionTarget, error) {
 			return github.New(repo)
 		},
 	}

@@ -23,4 +23,5 @@ gh release-changes [flags] <command> [<tag>]
 
 **stdout is the product; stderr is everything else.** The Markdown or JSON a command produces goes to stdout
 as-is; progress, warnings, errors and `--debug` diagnostics go to stderr, so
-`gh release-changes sort v1.2.0 > notes.md` captures only the notes. `ticket` writes an issue, and prints its URL.
+`gh release-changes sort v1.2.0 > notes.md` captures only the notes. `ticket` writes an issue and
+`describe` a release's description; both print the URL.

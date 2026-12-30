@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/specsnl/gh-release-changes/internal/changes"
+	"github.com/specsnl/gh-release-changes/internal/github"
 	"github.com/specsnl/gh-release-changes/internal/semver"
 )
 
@@ -20,19 +21,36 @@ import (
 // in issueRepo (OWNER/REPO, or "" for the source repository): the repository
 // the digit scopes point at, so both sources number the same issues.
 func (a *App) loadRelease(ctx context.Context, tag, issueRepo string) (changes.Release, error) {
+	release, _, err := a.loadReleaseNotes(ctx, tag, issueRepo, "")
+
+	return release, err
+}
+
+// loadReleaseNotes is [App.loadRelease] with the generated notes the release
+// was parsed from, for describe, which also needs what is not an item.
+//
+// draftTarget is the branch or commit a draft release makes its tag from, as
+// that tag may not exist yet, or "" for a tag that has to exist.
+func (a *App) loadReleaseNotes(ctx context.Context, tag, issueRepo, draftTarget string) (changes.Release, string, error) {
 	source, err := a.NewNotesSource(a.Repo)
 	if err != nil {
-		return changes.Release{}, err
+		return changes.Release{}, "", err
 	}
 
 	previousTag, err := a.previousTag(ctx, tag)
 	if err != nil {
-		return changes.Release{}, err
+		return changes.Release{}, "", err
 	}
 
-	notes, err := source.GenerateNotes(ctx, tag, previousTag)
+	var notes github.Notes
+	if draftTarget == "" {
+		notes, err = source.GenerateNotes(ctx, tag, previousTag)
+	} else {
+		notes, err = source.GenerateDraftNotes(ctx, tag, previousTag, draftTarget)
+	}
+
 	if err != nil {
-		return changes.Release{}, err
+		return changes.Release{}, "", err
 	}
 
 	release := changes.Release{
@@ -46,11 +64,11 @@ func (a *App) loadRelease(ctx context.Context, tag, issueRepo string) (changes.R
 
 	if slices.Contains(a.Link, linkClosing) {
 		if err := a.linkClosing(ctx, release, issueRepo); err != nil {
-			return changes.Release{}, err
+			return changes.Release{}, "", err
 		}
 	}
 
-	return release, nil
+	return release, notes.Body, nil
 }
 
 // linkClosing adds the issues the release's pull requests close to its items.
