@@ -15,11 +15,14 @@ type Ref struct {
 }
 
 // refPattern matches, leftmost first, an issue or pull request URL, an
-// OWNER/REPO#N reference, and a bare #N. Go's regexp has no lookbehind, so
-// what may precede a reference is checked in [NoteRefs].
+// OWNER/REPO#N reference, any other URL, and a bare #N. The other URL has no
+// group: it is there so that nothing inside it is read as a reference. Go's
+// regexp has no lookbehind, so what may precede a reference is checked in
+// [NoteRefs].
 var refPattern = regexp.MustCompile(
 	`https?://[^/\s]+/([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)/(?:issues|pull)/(\d+)\b` +
 		`|([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)#(\d+)\b` +
+		`|https?://[^\s()<>\[\],]+` +
 		`|#(\d+)\b`)
 
 // NoteRefs returns every reference in text — #N, OWNER/REPO#N, and issue and
@@ -35,7 +38,12 @@ func NoteRefs(text, relativeTo string) []Ref {
 	seen := map[Ref]bool{}
 
 	for _, m := range refPattern.FindAllStringSubmatchIndex(text, -1) {
-		if m[0] > 0 && gluedTo(text[m[0]-1]) {
+		glued := gluedTo
+		if m[2*7] >= 0 {
+			glued = gluedToWord
+		}
+
+		if m[0] > 0 && glued(text[m[0]-1]) {
 			continue
 		}
 
@@ -54,8 +62,10 @@ func NoteRefs(text, relativeTo string) []Ref {
 			repo, number = group(1)+"/"+group(2), group(3)
 		case group(4) != "":
 			repo, number = group(4)+"/"+group(5), group(6)
-		default:
+		case group(7) != "":
 			repo, number = relativeTo, group(7)
+		default:
+			continue
 		}
 
 		n, err := strconv.Atoi(number)
@@ -80,9 +90,16 @@ func NoteRefs(text, relativeTo string) []Ref {
 	return refs
 }
 
+// gluedTo reports whether an OWNER/REPO#N or a URL right after c is a part of
+// something longer, such as a path.
 func gluedTo(c byte) bool {
-	return c == '/' || c == '&' || c == '.' || c == '-' || c == '_' ||
-		'0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
+	return c == '/' || c == '.' || c == '-' || gluedToWord(c)
+}
+
+// gluedToWord reports whether a #N or GH-N right after c is no reference.
+// GitHub does link it after other punctuation, as in #1/#2 and #1-#2.
+func gluedToWord(c byte) bool {
+	return c == '&' || c == '_' || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
 }
 
 func compareRefs(a, b Ref) int {

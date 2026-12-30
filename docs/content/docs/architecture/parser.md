@@ -50,8 +50,8 @@ A `#N` or `GH-N` (in any case) anywhere else in a title, in the format or not, c
 nothing. The parser cannot tell, so it only collects them, and `Parse` never puts one in `issues`:
 
 1. `Parse` keeps the numbers per item in an unexported field, in title order, without the item's issue scopes and
-   without zero. A reference glued to what precedes it is none, decided by the same `gluedTo` as `NoteRefs` uses; that
-   leaves out `OWNER/REPO#N` too. A URL is skipped whole.
+   without zero. A reference glued to what precedes it is none, decided by the same `gluedToWord` as `NoteRefs` uses for
+   a bare `#N`; that leaves out `OWNER/REPO#N` too, and keeps both numbers of `#12/#13`. A URL is skipped whole.
 2. `Candidates(items)` returns them for the whole release, ascending and deduplicated, without the release's own pull
    requests: those are no issues. The command has them checked through `internal/github`, and skips that when there are
    none.

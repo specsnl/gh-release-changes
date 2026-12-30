@@ -58,12 +58,13 @@ whitespace after it, so the body renders without them and a parse error still na
 matter was chosen over a sibling config file: it travels with the template through every source — a local file,
 the contents API, the embedded default — with no second lookup.
 
-`TicketTemplate.Render` parses the title into the same set, executes it and the entry point with
-`missingkey=error`, folds the title onto one line, and checks the markers: none wraps the whole body in them,
-one pair in order is kept, anything else is `ErrTemplate`. `ReplaceGenerated` puts that block in place of the
-existing ticket's, from the first start marker to the first end marker after it, and appends it when there is
-no pair. `planTicket` warns about an append, or, under `--require-markers`, fails with `ErrTicketMarkersMissing`
-before anything is printed or written. The index arithmetic leaves `\r\n` from GitHub's web editor alone.
+`TicketTemplate.Render` parses the title into the same set, executes it and the entry point with `missingkey=error`,
+folds the title onto one line, and checks the markers: none wraps the whole body in them, one pair in order is kept,
+anything else is `ErrTemplate`. `ReplaceGenerated` puts that block in place of the existing ticket's, and appends it
+when there is no pair. A pair is the first end marker below a start marker, with the nearest start marker above it: a
+start whose end was removed is not taken for the start of a pair further down. `planTicket` warns about an append, or,
+under `--require-markers`, fails with `ErrTicketMarkersMissing` before anything is printed or written. The index
+arithmetic leaves `\r\n` from GitHub's web editor alone.
 
 `TestInitTemplate_UsesEveryField` reflects over `TicketData` and walks the parse trees of the init templates for
 field nodes, so a field added to the data without a use in the starter template fails the build.
