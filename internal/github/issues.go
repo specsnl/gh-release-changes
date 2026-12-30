@@ -296,7 +296,7 @@ func (c *Client) fetchDetails(ctx context.Context, q detailsQuery, details *chan
 	for _, n := range q.issues {
 		node := data.Issues[issueAlias(n)]
 		if node == nil {
-			details.UnreadableIssues[n] = reasonFor(reasons, issuesField, issueAlias(n))
+			details.UnreadableIssues[n] = reasonFor(reasons, issuesField, issueAlias(n)).message
 
 			continue
 		}
@@ -307,7 +307,7 @@ func (c *Client) fetchDetails(ctx context.Context, q detailsQuery, details *chan
 	for _, n := range q.pullRequests {
 		node := data.PullRequests[pullRequestAlias(n)]
 		if node == nil {
-			details.UnreadablePullRequests[n] = reasonFor(reasons, pullRequestsField, pullRequestAlias(n))
+			details.UnreadablePullRequests[n] = reasonFor(reasons, pullRequestsField, pullRequestAlias(n)).message
 
 			continue
 		}
@@ -318,11 +318,23 @@ func (c *Client) fetchDetails(ctx context.Context, q detailsQuery, details *chan
 	return nil
 }
 
+// graphQLReason is why GitHub left a field null.
+type graphQLReason struct {
+	// kind is the type of the error, such as [graphQLNotFound]; "" when GitHub
+	// gave none.
+	kind    string
+	message string
+}
+
+// graphQLNotFound is the kind of a number or repository that does not exist,
+// or that the token may not know about.
+const graphQLNotFound = "NOT_FOUND"
+
 // graphQLReasons splits a query's error into the per-field reasons GitHub gave
 // — keyed by the dotted path of the field — and an error that fails the query
 // as a whole. A GraphQL error without a path, or any other error, is the
 // latter.
-func graphQLReasons(err error) (map[string]string, error) {
+func graphQLReasons(err error) (map[string]graphQLReason, error) {
 	if err == nil {
 		return nil, nil
 	}
@@ -332,7 +344,7 @@ func graphQLReasons(err error) (map[string]string, error) {
 		return nil, err
 	}
 
-	reasons := map[string]string{}
+	reasons := map[string]graphQLReason{}
 
 	for _, item := range gqlErr.Errors {
 		if len(item.Path) == 0 {
@@ -348,7 +360,7 @@ func graphQLReasons(err error) (map[string]string, error) {
 
 		key := strings.Join(parts, ".")
 		if _, seen := reasons[key]; !seen {
-			reasons[key] = item.Message
+			reasons[key] = graphQLReason{kind: item.Type, message: item.Message}
 		}
 	}
 
@@ -357,7 +369,7 @@ func graphQLReasons(err error) (map[string]string, error) {
 
 // reasonFor is GitHub's reason for a null field: the error on the field itself,
 // or on the repository above it.
-func reasonFor(reasons map[string]string, field, alias string) string {
+func reasonFor(reasons map[string]graphQLReason, field, alias string) graphQLReason {
 	if reason, ok := reasons[field+"."+alias]; ok {
 		return reason
 	}
@@ -366,7 +378,7 @@ func reasonFor(reasons map[string]string, field, alias string) string {
 		return reason
 	}
 
-	return "not returned by GitHub"
+	return graphQLReason{message: "not returned by GitHub"}
 }
 
 func (n *issueNode) issue() changes.Issue {

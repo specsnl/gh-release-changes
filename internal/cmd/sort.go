@@ -26,9 +26,11 @@ func newSortCmd(app *App) *cobra.Command {
 				return err
 			}
 
-			_, err = io.WriteString(app.Stdout, render.Sort(release.Items))
+			if _, err := io.WriteString(app.Stdout, render.Sort(release.Items)); err != nil {
+				return err
+			}
 
-			return err
+			return outcome(release.skipped)
 		},
 	}
 }

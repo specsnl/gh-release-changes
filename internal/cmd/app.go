@@ -58,6 +58,16 @@ type TitleSource interface {
 	IssueTitles(ctx context.Context, issueRepo string, issues []int) (changes.IssueTitles, error)
 }
 
+// CandidateSource tells the issues apart from the pull requests among the
+// numbers titles name. *github.Client is the implementation; a test
+// substitutes a fake.
+type CandidateSource interface {
+	// CheckIssues says which of numbers are issues of the source repository.
+	// What the token may not read is reported in the result's Unreadable map,
+	// not as an error.
+	CheckIssues(ctx context.Context, numbers []int) (changes.IssueCheck, error)
+}
+
 // ClosingSource fetches the issues the release's pull requests close on
 // GitHub, for --link closing. *github.Client is the implementation; a test
 // substitutes a fake.
@@ -156,8 +166,8 @@ type App struct {
 	// than the tag instead. It excludes --previous-tag.
 	SinceFinal bool
 
-	// Link is --link: the sources issues are linked from beyond the digit
-	// scopes of the titles. "closing" is the only one.
+	// Link is --link: the sources issues are linked from beyond the titles.
+	// "closing" is the only one.
 	Link []string
 
 	// Debug is --debug: raises the slog level to Debug on stderr.
@@ -178,6 +188,10 @@ type App struct {
 	// NewTagSource creates the TagSource for a repository reference in the form
 	// of Repo; a test replaces it.
 	NewTagSource func(repo string) (TagSource, error)
+
+	// NewCandidateSource creates the CandidateSource for a repository reference
+	// in the form of Repo; a test replaces it.
+	NewCandidateSource func(repo string) (CandidateSource, error)
 
 	// NewClosingSource creates the ClosingSource for a repository reference in
 	// the form of Repo; a test replaces it.
@@ -231,6 +245,9 @@ func NewApp(commandName string) *App {
 			return github.New(repo)
 		},
 		NewTagSource: func(repo string) (TagSource, error) {
+			return github.New(repo)
+		},
+		NewCandidateSource: func(repo string) (CandidateSource, error) {
 			return github.New(repo)
 		},
 		NewClosingSource: func(repo string) (ClosingSource, error) {

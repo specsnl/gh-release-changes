@@ -133,13 +133,15 @@ func newTicketCmd(app *App) *cobra.Command {
 				relativeTo = ownerRepo(createIn)
 			}
 
-			refs := issueRefs(release, scopeIssueRepo, relativeTo)
+			refs := issueRefs(release.Release, scopeIssueRepo, relativeTo)
 			refs.Full = fullRefs
+
+			app.hintNoIssues(release.Items, list.Unlinked)
 
 			var unreadable map[int]string
 
 			if titles {
-				list.Titles, unreadable, err = app.issueTitles(cmd.Context(), release, refs)
+				list.Titles, unreadable, err = app.issueTitles(cmd.Context(), release.Release, refs)
 				if err != nil {
 					return err
 				}
@@ -189,7 +191,7 @@ func newTicketCmd(app *App) *cobra.Command {
 				return err
 			}
 
-			return app.warnUnreadableTitles(refs, unreadable)
+			return outcome(release.skipped | app.warnUnreadableTitles(refs, unreadable))
 		},
 	}
 
@@ -197,7 +199,7 @@ func newTicketCmd(app *App) *cobra.Command {
 	flags.StringVar(&createIn, "create-in", "",
 		"The [HOST/]OWNER/REPO the ticket is created in (default: the source repository)")
 	flags.StringVar(&scopeIssueRepo, flagScopeIssueRepo, "",
-		"The OWNER/REPO the digit scopes of the titles point at (default: the source repository)")
+		"The OWNER/REPO the issue scopes of the titles point at (default: the source repository)")
 	flags.StringVar(&relativeTo, flagRelativeTo, "",
 		"Write references relative to this OWNER/REPO: #N for its own issues (default: the --create-in repository)")
 	flags.BoolVar(&fullRefs, "full-refs", false, "Write every reference as OWNER/REPO#N")

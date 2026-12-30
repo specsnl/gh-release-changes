@@ -101,7 +101,7 @@ All four come from one source.
   | `write-changelog`      | `/write-changelog`      | `/github-releases:write-changelog`      | Dutch changelog                       |
   | `sort-release-changes` | `/sort-release-changes` | `/github-releases:sort-release-changes` | Grouped "What's Changed" + issue list |
 
-- **Issue list format:** plain list per group. Digit scopes point at issues in the scope issue repo
+- **Issue list format:** plain list per group. Issue scopes point at issues in the scope issue repo
   (`--scope-issue-repo`, default: the source repo). A reference is short (`#N`) when the scope issue repo equals
   the repo references are written relative to (`--relative-to`, default: the source repo) and full
   (`owner/repo#N`) otherwise; `--full-refs` forces the full form everywhere. Both flags take `OWNER/REPO` without
@@ -128,8 +128,17 @@ All four come from one source.
   `--previous-tag final`, which would shadow a tag named `final`, and excludes `--previous-tag`. Without an older
   final tag GitHub chooses, with an info line on stderr. `ticket` uses it by default; `sort`, `issues` and
   `items` keep GitHub's choice unless it is passed.
-- **`--link closing`:** a pull request can close more issues than its title scopes, and a `docs:` or `chore:`
-  pull request often scopes none. The persistent `--link closing` adds the issues each pull request closes on
+- **References in titles:** up to v0.4 only digit scopes were issues, and a repository that writes `fix: … (GH-57)` or
+  `#57: …` got `No issues.` without a word (#62). A fixed list of formats is read instead of a configurable pattern, so
+  it works in every clone, workflow and skill without setup. A scope, `57` or `#57`, is an issue unchecked, as before.
+  A `#57` or `GH-57` elsewhere can just as well be a pull request, so GitHub is asked (`issueOrPullRequest`, 100 per
+  query, no request without a reference); a verified mention counts, as a mention and the issue a pull request resolves
+  look the same. GitHub reads such a number in the pull request's own repository, so with another `--scope-issue-repo`
+  they are left out. A number that is no issue is dropped silently; one the token may not read is warned about and the
+  run exits `4`. Zero (`fix(000)`) is a placeholder. Keys of other trackers (`ABC-123`) are not read. When `issues` or
+  `ticket` still finds no issue, an info line names the flags that are off and would show more.
+- **`--link closing`:** a pull request can close more issues than its title names, and a `docs:` or `chore:`
+  pull request often names none. The persistent `--link closing` adds the issues each pull request closes on
   GitHub (`closingIssuesReferences`: a closing keyword or a Development-sidebar link) to its `issues`, after the
   title's, and records both in `issue_sources`. Measured on three woo releases (#28, 152 pull requests) it added
   10 issues to the 58 of the titles, with no false hits. Only references into the scope issue repo count — a
@@ -283,9 +292,12 @@ Strict, matching the PR-title action:
   Unclassified (titles that do not match the format, e.g. GitHub's `Revert "…"`; always shown, never dropped).
 - Dependencies takes precedence over the type: `fix(deps): …` and `chore(deps): …` both land in Dependencies,
   not in Bug fixes or Maintenance. A dependabot PR is a dependency even when its title is outside the format.
-- Issue numbers: digit scopes only (`\d+`; `e2e` and other scopes ignored), comma-separated.
-  No `+`/`&`/`and` separators and no keyword fallback for titles without a type. `--link closing` adds the
-  issues a pull request closes after parsing, whatever its title; an unclassified item can get issues that way.
+- Issue numbers: issue scopes (`\d+` or `#\d+`; `e2e` and other scopes ignored), comma-separated, zero ignored.
+  No `+`/`&`/`and` separators and no keyword fallback for titles without a type.
+- Candidates: every other `#N` or `GH-N` in a title, in the format or not, unless it is zero, glued to what precedes
+  it (`v2#3`, `OWNER/REPO#57`), or in a URL. The ones GitHub says are issues are added after parsing, after the
+  scopes and in title order. `--link closing` then adds the issues a pull request closes. An unclassified item can
+  get issues both ways, and stays Unclassified.
 - Sorting: by first issue number, then PR number (no issue → bottom); Dependencies by PR number.
   Issue list: per group ascending, deduplicated.
 
@@ -365,6 +377,7 @@ gh-release-changes/
     │   ├── notes.go              # tag existence check, generate-notes
     │   ├── tags.go               # tag listing for the picker
     │   ├── issues.go             # issue / PR details for dump
+    │   ├── candidates.go         # which numbers in titles are issues
     │   ├── closing.go            # the issues each pull request closes, for --link closing
     │   ├── release.go            # find a release, published or draft, and write its description
     │   └── ticket.go             # ticket templates (contents API), find/create/update the ticket issue
@@ -373,7 +386,7 @@ gh-release-changes/
     │   ├── item.go               # Item, Group, Release — the items JSON contract
     │   ├── parse.go              # generated-notes body → []Item (the parser rules)
     │   ├── sort.go               # grouping, ordering, issue deduplication
-    │   ├── link.go               # the closing issues merged into the items (--link closing)
+    │   ├── link.go               # the checked references and the closing issues merged into the items
     │   ├── trailer.go            # GitHub's list and trailer in a release description
     │   └── notes.go              # references in release notes, compared with the release
     ├── render/                   # pure: Release → sort Markdown, issue list, dump Markdown, ticket template
@@ -468,6 +481,9 @@ creates nothing. Users with read-only access cannot use the tool on a repo, and 
 `describe` edits the release with the same **Contents: write**. GitHub also wants the workflow permission when the
 release's commit has other workflow files than the default branch, and answers with a 404 without it, which is
 reported as `ErrForbidden` too. The `GITHUB_TOKEN` of Actions cannot get that permission.
+
+Checking the references in titles needs **Issues: read**, and **Pull requests: read** to recognise a pull request.
+Without them the run does not fail: the references are left out with a warning, and it exits `4`.
 
 `ticket` also needs **Issues: write** on the repository it writes the ticket to. `ErrForbidden`'s own message is
 just `forbidden`: each call site adds the permission it needs, so the kind stays `forbidden` for both.

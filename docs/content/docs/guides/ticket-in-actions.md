@@ -47,7 +47,7 @@ on:
 permissions:
   contents: write # generate-notes needs it, though it creates nothing
   issues: write # create and update the ticket
-  pull-requests: read # --link closing reads what the pull requests close
+  pull-requests: read # what the pull requests close, and which #N in a title is one
 
 # One ticket per release: two tags pushed at once must not both create one.
 concurrency:
@@ -119,9 +119,9 @@ push, rather than in a workflow of its own.
 
 `--create-in OWNER/tickets` writes the ticket somewhere else, such as a repository the product owner and QA work in. The
 workflow's `GITHUB_TOKEN` cannot write there. Use a token that can: a GitHub App installed on both repositories (with
-`actions/create-github-app-token`), with **Contents: write** and **Pull requests: read** on the source repository and
-**Issues: write** on the other. Pass it as `GH_TOKEN`. The references in the ticket are written relative to the
-`--create-in` repository, so they still link to the right issues.
+`actions/create-github-app-token`), with **Contents: write**, **Issues: read** and **Pull requests: read** on the source
+repository and **Issues: write** on the other. Pass it as `GH_TOKEN`. The references in the ticket are written relative
+to the `--create-in` repository, so they still link to the right issues.
 
 ## When the job fails
 
@@ -130,6 +130,7 @@ workflow's `GITHUB_TOKEN` cannot write there. Use a token that can: a GitHub App
 | `1`  | The log ends in `error: …`, which says why: a missing permission, a template that does not render, and so on |
 | `1`  | More than one issue, open or closed, has the labels and the version: remove the label from the extra ones    |
 | `4`  | With `--titles`: a title could not be read. The ticket is still written, with the bare reference there       |
+| `4`  | A `#N` in a pull request title could not be checked. The ticket is still written, without it                 |
 
 The kinds behind the errors are listed in [Error Handling]({{< ref "../architecture/error-handling.md" >}}), and
 the codes in [Exit codes]({{< ref "../usage/exit-codes.md" >}}).

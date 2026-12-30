@@ -26,14 +26,16 @@ func newItemsCmd(app *App) *cobra.Command {
 				return err
 			}
 
-			out, err := json.MarshalIndent(release, "", "  ")
+			out, err := json.MarshalIndent(release.Release, "", "  ")
 			if err != nil {
 				return fmt.Errorf("encode the items: %w", err)
 			}
 
-			_, err = fmt.Fprintf(app.Stdout, "%s\n", out)
+			if _, err := fmt.Fprintf(app.Stdout, "%s\n", out); err != nil {
+				return err
+			}
 
-			return err
+			return outcome(release.skipped)
 		},
 	}
 }

@@ -11,7 +11,7 @@ import (
 
 // IssueRefs decides how [Issues] writes a reference.
 type IssueRefs struct {
-	// IssueRepo is the OWNER/REPO the digit scopes point at.
+	// IssueRepo is the OWNER/REPO the issue scopes of the titles point at.
 	IssueRepo string
 
 	// SourceRepo is the OWNER/REPO the pull requests are in.

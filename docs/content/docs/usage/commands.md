@@ -126,11 +126,36 @@ ordered by semantic version; tags that are not a semantic version are ignored. W
 release — the first release, or a tag that is no semantic version — the base is GitHub's choice after all, and
 an `info:` line on stderr says so. `--since-final` excludes `--previous-tag`, and works for every command.
 
+## Issue references in titles
+
+Every command reads the issues of a pull request from its title, in the ways people write them:
+
+| In the title                  | Read as                                                          |
+|-------------------------------|------------------------------------------------------------------|
+| `fix(12): …`, `fix(#12): …`   | An issue in the `--scope-issue-repo` repository, without a check |
+| `#12` or `GH-12` elsewhere    | An issue of the source repository, when GitHub says it is one    |
+| Zero: `000`, `#000`, `GH-000` | Nothing: a placeholder for "no issue"                            |
+
+- `fix(12,#13): …` has two issue scopes; `fix: … (GH-12)`, `fix: … #12` and `#12: …` have a reference to check. A title
+  outside the `<type>[(<scopes>)][!]: <subject>` format is read too, and stays under Unclassified.
+- The check is what tells an issue from a pull request, as `#12` can be either. A pull request, and a number that
+  does not exist, is left out (`--debug` logs it). A mention counts: `fix: follow-up to #12` references `#12`.
+- The checked issues follow the ones of the scopes, in title order. They reach every command: `items`, `sort` and
+  `describe` (the order), `issues`, `dump`, `check-notes` and `ticket`.
+- What GitHub would not link is no reference: a number glued to a word or a path (`v2#3`). `OWNER/REPO#12` and URLs
+  are not read either.
+- `#12` and `GH-12` are in the pull request's own repository. When `--scope-issue-repo` is another one they are left
+  out, without a check (`--debug` logs them).
+- It costs one GraphQL request per 100 references, and none for a release without any. It needs **Issues: read**, and
+  **Pull requests: read** to recognise a pull request. A number the token may not read is left out with a warning on
+  stderr, and the run exits `4` with its output printed; a request that fails as a whole fails the run.
+
+Keys of other trackers (`ABC-123`) are not read.
+
 ## Closing references
 
-The issues of a pull request are the digit scopes of its title: `fix(12,13): …` references `#12` and `#13`.
-A pull request can close more than its title says, though — `fix(12): …` with `Closes #12, closes #13` in its
-description — and a `docs:` or `chore:` pull request often has no scope at all. `--link closing` also takes the
+A pull request can close more than its title says — `fix(12): …` with `Closes #12, closes #13` in its
+description — and a `docs:` or `chore:` pull request often names no issue at all. `--link closing` also takes the
 issues a pull request closes on GitHub: the ones a closing keyword (`Closes #13`, `Fixes #13`) or a link in the
 pull request's Development sidebar connects to it.
 
@@ -138,9 +163,9 @@ pull request's Development sidebar connects to it.
 gh release-changes --link closing issues v3.8.0
 ```
 
-- They are added after the title's issues, so a pull request still sorts by its first digit scope, and they
+- They are added after the title's issues, so a pull request still sorts by the first issue of its title, and they
   reach every command: `items`, `sort` (the order), `issues`, `dump` and `check-notes`.
-- Only issues in the repository the digit scopes point at count: `--scope-issue-repo` for the commands that
+- Only issues in the repository the issue scopes point at count: `--scope-issue-repo` for the commands that
   have it, the source repository for the others. A number means nothing in another repository, so a reference
   there is left out (`--debug` logs it).
 - `items` says where each issue came from in [`issue_sources`]({{< ref "./items-json.md#issue_sources" >}}).
@@ -161,7 +186,8 @@ Enterprise. Generating release notes needs **Contents: write** on the repository
 created; with read access only, a run fails with `forbidden`. A repository that does not exist, or that the
 token cannot see, fails with `repo_not_found`. [`ticket`](#ticket) also needs **Issues: write** on the repository
 it writes the ticket to; its 403 says so, with the same `forbidden` kind. [`describe`](#describe) needs the workflow
-permission too when the release's commit has other workflow files than the default branch.
+permission too when the release's commit has other workflow files than the default branch. A release with
+[references to check](#issue-references-in-titles) in its titles needs **Issues: read** and **Pull requests: read**.
 
 ## `version`
 
@@ -276,6 +302,8 @@ Run it after the step that makes the release, and every release gets the grouped
 ```yaml
 permissions:
   contents: write
+  issues: read # tells the issues from the pull requests among the #N in titles
+  pull-requests: read
 
 steps:
   # … the step that creates the release, such as goreleaser
@@ -325,14 +353,20 @@ Prints a plain issue list per group as Markdown on stdout, for the release ticke
 * #13
 ```
 
-The issues are the digit scopes of the titles: `fix(12,13): …` references `#12` and `#13`; with
-[`--link closing`]({{< ref "#closing-references" >}}) also the issues the pull requests close. Per group they are
-listed ascending and deduplicated; groups without issues are left out, and a release without any prints
-`No issues.`
+The issues are the ones [the titles reference]({{< ref "#issue-references-in-titles" >}}): `fix(12,13): …` gives `#12`
+and `#13`; with [`--link closing`]({{< ref "#closing-references" >}}) also the issues the pull requests close. Per
+group they are listed ascending and deduplicated; groups without issues are left out, and a release without any
+prints `No issues.` When that release does have pull requests, dependency updates aside, an `info:` line on stderr
+says how many, and names `--link closing` and `--unlinked` as far as they are off:
+
+```text
+info: no issue found for 3 pull requests; --link closing also finds the issues they close on GitHub,
+--unlinked lists the pull requests themselves
+```
 
 | Flag                            | Default               | Meaning                                                                            |
 |---------------------------------|-----------------------|------------------------------------------------------------------------------------|
-| `--scope-issue-repo OWNER/REPO` | the source repository | The repository the digit scopes of the titles point at                             |
+| `--scope-issue-repo OWNER/REPO` | the source repository | The repository the issue scopes of the titles point at                             |
 | `--relative-to OWNER/REPO`      | the source repository | The repository references are written relative to: the one the list is pasted into |
 | `--full-refs`                   | off                   | Write every reference as `OWNER/REPO#N`                                            |
 | `--unlinked`                    | off                   | Also list the pull requests without an issue                                       |
@@ -381,7 +415,7 @@ state where the list is pasted. Two flags change the line for other places, and 
 * #1565 Release v19.0.0
 ```
 
-- It lists every pull request without a digit scope, by PR number, with its title as GitHub has it —
+- It lists every pull request without an issue, by PR number, with its title as GitHub has it —
   features and fixes, but also Other, Maintenance and Unclassified changes.
 - Dependency updates are left out: Dependabot bumps are noise in a ticket. There is no flag to bring them back;
   `sort` lists them.
@@ -413,13 +447,13 @@ gh release-changes [-R OWNER/REPO] [--previous-tag <tag> | --since-final] dump [
 Prints everything needed to write release notes or a changelog for the release as one Markdown document on
 stdout:
 
-- **Every referenced issue** — the digit scopes of the titles (and with `--link closing` the issues the pull requests
+- **Every referenced issue** — the issues the titles reference (and with `--link closing` the issues the pull requests
   close), read from `--scope-issue-repo` (default: the source repository): title, state, labels, URL, description,
   comments, and the pull requests that close it (GitHub's `closedByPullRequestsReferences`, merged or not, each marked
   `In this release: yes` or `no`), with the release's own pull requests for it. A release pull request whose title
   references the issue while GitHub does not link it — "Related to #12" is no closing keyword — is described under
   **Unlinked pull requests in this release**, with its description.
-- **Every feature or fix without an issue** — `feat` and `fix` titles without a digit scope: title, author, URL,
+- **Every feature or fix without an issue** — `feat` and `fix` titles without an issue: title, author, URL,
   and the pull request's description. A `fix(deps)` is a dependency update, not a fix, and is left out.
 - **Breaking changes** are marked: `* **Breaking change**` on the issue or pull request, and `**Breaking:**` on
   the release's pull request line, as in `sort`.
@@ -533,9 +567,9 @@ on stdout:
 
 Notes that cover the release print `The notes reference every issue of the release, and nothing outside it.`
 and exit `0`; a section is left out when it is empty, and any difference exits `2`. That is the answer to the
-question, not a failure: branch on it with `(( code & 2 ))`.
+question, not a failure: branch on it with `(( code & 2 ))`. A reference in a title that could not be checked adds `4`.
 
-- **The issues of the release** are the digit scopes of the titles, as for `issues`, in the
+- **The issues of the release** are the ones the titles reference, as for `issues`, in the
   `--scope-issue-repo` repository (default: the source repository). With `--link closing` the issues the pull
   requests close are in the release too.
 - **The references in the notes** are `#N`, `OWNER/REPO#N`, and issue and pull request URLs

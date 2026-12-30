@@ -34,7 +34,8 @@ gh release-changes ticket v1.4.0-rc.1 --create-in OWNER/tickets --var environmen
 3. **Renders the issue list** as [`issues`]({{< ref "./commands.md#issues" >}}) does, with the pull requests
    without an issue included (`--unlinked=false` leaves them out). `--tasks`, `--titles`, `--full-refs` and
    `--scope-issue-repo` work as there, and so does `--link closing`, which stays opt-in. References are written
-   relative to the `--create-in` repository, so they resolve where the ticket is.
+   relative to the `--create-in` repository, so they resolve where the ticket is. A release without a single issue
+   gets the same `info:` line on stderr as with `issues`.
 4. **Renders the title and the body** from the template.
 5. **Looks for the ticket**: an issue in the `--create-in` repository (default: the source repository), open or
    closed, that carries every label and whose title names the release's version — `1.4.0` for `v1.4.0-rc.2`

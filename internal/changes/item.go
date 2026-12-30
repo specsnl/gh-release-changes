@@ -72,7 +72,8 @@ func (g Group) Title() string {
 // Scopes and Issues are never nil, so they marshal as [] rather than null. For
 // an unclassified item Type is "", Scopes are empty, and Breaking is false:
 // nothing of a title outside the format is trusted. Its Issues are empty too,
-// unless [LinkClosing] added the issues its pull request closes.
+// until [LinkCandidates] adds the ones GitHub confirmed or [LinkClosing] the
+// ones its pull request closes.
 type Item struct {
 	PR       int      `json:"pr"`
 	Title    string   `json:"title"`
@@ -89,13 +90,19 @@ type Item struct {
 	// when issues are linked beyond the title (--link), and left out of the
 	// JSON otherwise, so the document is unchanged without it.
 	IssueSources *IssueSources `json:"issue_sources,omitempty"`
+
+	// candidates are the numbers the title names outside its issue scopes, in
+	// title order. Each can just as well be a pull request, or nothing, so none
+	// is in Issues until [LinkCandidates] is told that it is an issue.
+	candidates []int
 }
 
 // IssueSources lists the issues of an item per source. A number can be in more
 // than one list; Issues is their union. The lists are never nil, and like the
 // Item fields they may be added to, never renamed.
 type IssueSources struct {
-	// Title holds the digit scopes of the title, in title order.
+	// Title holds the issues the title names: its issue scopes, then the ones
+	// [LinkCandidates] added, each in title order.
 	Title []int `json:"title"`
 
 	// Closing holds the issues the pull request closes on GitHub

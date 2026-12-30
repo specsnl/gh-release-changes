@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -53,13 +54,15 @@ func newIssuesCmd(app *App) *cobra.Command {
 				return err
 			}
 
-			refs := issueRefs(release, scopeIssueRepo, relativeTo)
+			refs := issueRefs(release.Release, scopeIssueRepo, relativeTo)
 			refs.Full = fullRefs
+
+			app.hintNoIssues(release.Items, list.Unlinked)
 
 			var unreadable map[int]string
 
 			if titles {
-				list.Titles, unreadable, err = app.issueTitles(cmd.Context(), release, refs)
+				list.Titles, unreadable, err = app.issueTitles(cmd.Context(), release.Release, refs)
 				if err != nil {
 					return err
 				}
@@ -69,13 +72,13 @@ func newIssuesCmd(app *App) *cobra.Command {
 				return err
 			}
 
-			return app.warnUnreadableTitles(refs, unreadable)
+			return outcome(release.skipped | app.warnUnreadableTitles(refs, unreadable))
 		},
 	}
 
 	flags := cmd.Flags()
 	flags.StringVar(&scopeIssueRepo, flagScopeIssueRepo, "",
-		"The OWNER/REPO the digit scopes of the titles point at (default: the source repository)")
+		"The OWNER/REPO the issue scopes of the titles point at (default: the source repository)")
 	flags.StringVar(&relativeTo, flagRelativeTo, "",
 		"Write references relative to this OWNER/REPO: #N for its own issues (default: the source repository)")
 	flags.BoolVar(&fullRefs, "full-refs", false, "Write every reference as OWNER/REPO#N")
@@ -108,17 +111,62 @@ func (a *App) issueTitles(ctx context.Context, release changes.Release, refs ren
 }
 
 // warnUnreadableTitles warns about every title --titles could not read, and
-// returns the skipped exit when there is one: the list is still worth pasting.
-func (a *App) warnUnreadableTitles(refs render.IssueRefs, unreadable map[int]string) error {
+// returns the skipped outcome when there is one: the list is still worth
+// pasting.
+func (a *App) warnUnreadableTitles(refs render.IssueRefs, unreadable map[int]string) exit.Code {
 	for _, n := range sortedKeys(unreadable) {
 		a.Out.Warn("the title of issue %s could not be read and is left out: %s", refs.Ref(n), unreadable[n])
 	}
 
 	if len(unreadable) > 0 {
-		return &exit.Err{Code: exit.Skipped}
+		return exit.Skipped
 	}
 
-	return nil
+	return exit.OK
+}
+
+// hintNoIssues says on stderr how a release without a single issue, but with
+// pull requests that could have had one, can still show them: an empty list
+// does not tell whether the titles name no issue or name it in another way.
+// It only names the flags that are not on yet.
+func (a *App) hintNoIssues(items []changes.Item, unlinked bool) {
+	prs := 0
+
+	for _, item := range items {
+		if len(item.Issues) > 0 {
+			return
+		}
+
+		if changes.Issueless(item) {
+			prs++
+		}
+	}
+
+	if prs == 0 {
+		return
+	}
+
+	var hints []string
+
+	if !slices.Contains(a.Link, linkClosing) {
+		hints = append(hints, "--link closing also finds the issues they close on GitHub")
+	}
+
+	if !unlinked {
+		hints = append(hints, "--unlinked lists the pull requests themselves")
+	}
+
+	noun := "pull requests"
+	if prs == 1 {
+		noun = "pull request"
+	}
+
+	message := fmt.Sprintf("no issue found for %d %s", prs, noun)
+	if len(hints) > 0 {
+		message += "; " + strings.Join(hints, ", ")
+	}
+
+	a.Out.Info("%s", message)
 }
 
 // checkIssueRepoFlags rejects a --scope-issue-repo or --relative-to that is
