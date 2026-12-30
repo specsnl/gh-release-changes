@@ -164,7 +164,7 @@ func titleRefs(title string) []int {
 	var refs []int
 
 	for _, m := range titleRefRe.FindAllStringSubmatchIndex(title, -1) {
-		if m[2] < 0 || m[0] > 0 && gluedTo(title[m[0]-1]) {
+		if m[2] < 0 || m[0] > 0 && gluedToWord(title[m[0]-1]) {
 			continue
 		}
 

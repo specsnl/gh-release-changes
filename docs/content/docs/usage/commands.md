@@ -583,7 +583,7 @@ question, not a failure: branch on it with `(( code & 2 ))`. A reference in a ti
 - What GitHub would not link is not read as a reference either: `#N` glued to a word or a path (`v2#3`,
   `docs/guide/setup.md#12`), an HTML entity (`&#39;`), or a number followed by letters (`#12abc`). A path of two
   segments, `docs/setup.md#12`, reads as `OWNER/REPO#N`. References in code blocks are read like any
-  other.
+  other. Every number of a pair or range is read, as in `#12/#13` and `#12-#13`, but none in a URL to something else.
 - The report writes its references relative to the `--relative-to` repository, as `issues` does.
 - `--file` is required; a file that cannot be read fails the run with exit code `1` before the release is
   fetched. The repository flags take `OWNER/REPO` without a host and are checked first, with the same error as

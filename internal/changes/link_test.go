@@ -92,6 +92,8 @@ func TestCandidates(t *testing.T) {
 		{"Gh-57: add an export", []int{57}},
 		{"#57: add an export", []int{57}},
 		{"[#57] add an export", []int{57}},
+		{"fix: a pair (#12/#13)", []int{12, 13}},
+		{"fix: a range #14-#15, GH-16-GH-17", []int{14, 15, 16, 17}},
 		{"Closes #13, #12 and #13", []int{12, 13}},
 		{`Revert "feat(#57): add the export"`, []int{57}},
 		{"feature(#57): not a type", []int{57}},

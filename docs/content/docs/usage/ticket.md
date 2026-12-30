@@ -69,7 +69,7 @@ The issue list and whatever else the template renders here.
 So ticked boxes and answers written in the ticket survive a run for `rc.2`; what the template renders outside
 the markers is written once, when the ticket is created. A template without the markers is generated as a whole:
 its output is wrapped in them. A template must render the markers once each, start first, or not at all. When
-someone removed the markers from the ticket, the generated part is appended to it, with a warning.
+someone removed the markers from the ticket, or one of them, the generated part is appended to it, with a warning.
 `--require-markers` fails the run instead, with `ticket_markers_missing` and exit code `1`, and writes nothing —
 with `--dry-run` too. Put the markers back around the part to regenerate, or run once without the flag.
 

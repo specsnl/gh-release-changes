@@ -345,7 +345,9 @@ func ReplaceGenerated(existing, body string) (updated string, replaced bool) {
 }
 
 // generatedPart returns where the generated part of text is, as
-// text[start:end], the markers included.
+// text[start:end], the markers included. A start marker whose end somebody
+// removed is not taken for the start of a pair below it, which would make
+// everything between them part of it.
 func generatedPart(text string) (start, end int, ok bool) {
 	start = strings.Index(text, GeneratedStart)
 	if start < 0 {
@@ -357,5 +359,7 @@ func generatedPart(text string) (start, end int, ok bool) {
 		return 0, 0, false
 	}
 
-	return start, start + length + len(GeneratedEnd), true
+	end = start + length
+
+	return strings.LastIndex(text[:end], GeneratedStart), end + len(GeneratedEnd), true
 }

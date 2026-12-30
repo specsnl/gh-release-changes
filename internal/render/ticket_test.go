@@ -268,6 +268,14 @@ func TestReplaceGenerated(t *testing.T) {
 		{"Windows line endings from the web editor", "a\r\n" + start + "\r\nold\r\n" + end + "\r\nb\r\n", "a\r\n" + block + "\r\nb\r\n", true},
 		{"no markers: appended", "hand-written\n\n", "hand-written\n\n" + block + "\n", false},
 		{"a start without an end: appended", "x " + start + " y", "x " + start + " y\n\n" + block + "\n", false},
+		{
+			"a start without an end above a pair", "a\n" + start + "\nb\n\n" + start + "\nold\n" + end + "\nc\n",
+			"a\n" + start + "\nb\n\n" + block + "\nc\n", true,
+		},
+		{
+			"an end without a start above a pair", "a\n" + end + "\nb\n\n" + start + "\nold\n" + end + "\nc\n",
+			"a\n" + end + "\nb\n\n" + block + "\nc\n", true,
+		},
 		{"an empty body", "", block + "\n", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

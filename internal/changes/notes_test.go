@@ -20,6 +20,8 @@ func TestNoteRefs(t *testing.T) {
 		{"bare in a list", "* #3\n- [ ] #4 Title", []ref{{"o/app", 3}, {"o/app", 4}}},
 		{"bare in brackets", "(#5), [#6]", []ref{{"o/app", 5}, {"o/app", 6}}},
 		{"bare after a comma", "#1,#2", []ref{{"o/app", 1}, {"o/app", 2}}},
+		{"bare in a pair and a range", "#1/#2 and #3-#4", []ref{{"o/app", 1}, {"o/app", 2}, {"o/app", 3}, {"o/app", 4}}},
+		{"bare after a full one", "o/tracker#9/#2", []ref{{"o/app", 2}, {"o/tracker", 9}}},
 		{"full", "see o/tracker#9", []ref{{"o/tracker", 9}}},
 		{"full with dots and dashes", "my-org/web.site_v2#3", []ref{{"my-org/web.site_v2", 3}}},
 		{"issue URL", "https://github.com/o/tracker/issues/14", []ref{{"o/tracker", 14}}},
@@ -40,6 +42,8 @@ func TestNoteRefs(t *testing.T) {
 		{"zero", "#0", nil},
 		{"too large to be a number", "#99999999999999999999", nil},
 		{"a URL to something else", "https://github.com/o/app/commit/1234", nil},
+		{"a number in a URL to something else", "https://example.com/a/#12 and https://example.com/-#13", nil},
+		{"after a URL to something else", "[docs](https://example.com/a/)#12, https://example.com,#13", []ref{{"o/app", 12}, {"o/app", 13}}},
 		{"nothing", "", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
