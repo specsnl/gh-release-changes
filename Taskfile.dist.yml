@@ -55,7 +55,9 @@ tasks:
           SUB_CMD: "run --tty --rm go-builder /bin/bash"
 
   build:
-    desc: Build gh-release-changes for this machine
+    desc: Build ./gh-release-changes for this machine
+    # Not named release-changes: `gh extension install .` runs the file named
+    # after the directory.
     cmds:
       - task: dc:run:go-builder
         vars:

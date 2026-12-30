@@ -1,7 +1,7 @@
 # Release Changes — Design Plan
 
 > **Repo:** `specsnl/gh-release-changes` · **module:** `github.com/specsnl/gh-release-changes` · **binary:**
-> `gh-release-changes` · **docs:** <https://gh-release-changes.specs.dev/>
+> `release-changes` · **docs:** <https://gh-release-changes.specs.dev/>
 > Distributed as a `gh` CLI extension (`gh release-changes …`) and as a standalone binary through the Homebrew
 > tap — see [Distribution](#distribution).
 
@@ -489,18 +489,23 @@ Anything beyond these is proposed in the issue that needs it.
 
 goreleaser, linux/darwin/windows × amd64/arm64, two archive sets:
 
-- `gh-extension` — raw binaries named `gh-release-changes-<os>-<arch>[.exe]`, the names `gh extension install`
-  looks for. **These names are a contract with gh; do not change them.**
-- `homebrew` — `tar.gz` archives feeding two casks in `specsnl/homebrew-tap/Casks`: `gh-release-changes@rc` on
-  every tag, `gh-release-changes` on stable tags only (`skip_upload: auto`), same pattern as labelsync.
+- `gh-extension` — raw binaries named `release-changes-<os>-<arch>[.exe]`. `gh extension install` only matches the
+  end of the name, `<os>-<arch>[.exe]`, and saves the binary under the repository name. **That ending is a contract
+  with gh; do not change it.**
+- `homebrew` — `tar.gz` archives feeding two casks in `specsnl/homebrew-tap/Casks`: `release-changes@rc` on
+  every tag, `release-changes` on stable tags only (`skip_upload: auto`), same pattern as labelsync.
 
 ### Why a `gh` extension (unlike labelsync)
 
 labelsync deliberately is not one: it manages its own token chain and runs in CI without gh. This tool is
 the opposite case — it is read-mostly, used interactively and by agent skills on machines that already have
 gh, and leaning on gh's auth removes all token handling. The Homebrew cask stays as a second channel; it puts a
-standalone `gh-release-changes` on `PATH`, which gh does not treat as an extension, so brew users run
-`gh-release-changes …` and the skills accept either form.
+standalone `release-changes` on `PATH`, which gh does not treat as an extension, so brew users run
+`release-changes …` and the skills accept either form.
+
+Only the repository keeps the `gh-` prefix, which gh requires there. Help, examples and hints show the command that
+fits the install, worked out from the executable's file name; the ticket markers keep the prefix, because existing
+tickets have them.
 
 ## Documentation site
 
@@ -566,7 +571,7 @@ Built in that repo, tracked in specsnl/agent-skills-public#11. A new plugin `plu
   instructions, cleaned up).
 - `skills/sort-release-changes/`: run `gh release-changes sort` and `issues`, and show both blocks
   unchanged in separate code fences.
-- Every skill checks that the CLI is available, as `gh release-changes` (gh extension) or `gh-release-changes`
-  (Homebrew), and prints install instructions if neither is.
+- Every skill checks that the CLI is available, as `gh release-changes` (gh extension) or `release-changes`
+  (Homebrew; `gh-release-changes` up to v0.4.0), and prints install instructions if neither is.
 - `README.md`: Claude and Copilot install commands and invocations for every skill; requirements `gh` +
   `gh extension install specsnl/gh-release-changes`.

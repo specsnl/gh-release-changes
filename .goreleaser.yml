@@ -1,11 +1,11 @@
 version: 2
 
-project_name: gh-release-changes
+project_name: release-changes
 
 builds:
-  - id: gh-release-changes
+  - id: release-changes
     main: .
-    binary: gh-release-changes
+    binary: release-changes
     flags:
       - -trimpath
       - -tags=netgo
@@ -18,15 +18,16 @@ builds:
     goarch: [amd64, arm64]
 
 archives:
-  # `gh extension install` picks the release asset named exactly
-  # gh-release-changes-<os>-<arch> (plus .exe on Windows); any other name and
-  # the install fails with "no prebuilt binary".
+  # `gh extension install` picks the first release asset whose name ends in
+  # <os>-<arch> (plus .exe on Windows) and saves it under the repository name;
+  # without one the install fails. The archives below use underscores, so they
+  # never match.
   - id: gh-extension
-    ids: [gh-release-changes]
+    ids: [release-changes]
     formats: [binary]
     name_template: "{{ .ProjectName }}-{{ .Os }}-{{ .Arch }}"
   - id: homebrew
-    ids: [gh-release-changes]
+    ids: [release-changes]
     formats: [tar.gz]
     name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
     files: [LICENSE, README.md]
@@ -46,12 +47,12 @@ release:
 
 # Stable and rc are two casks, as in specsnl/labelsync: `skip_upload: auto`
 # keeps pre-release tags out of the stable cask, and `binaries` must be set
-# because it otherwise defaults to the cask name (gh-release-changes@rc).
+# because it otherwise defaults to the cask name (release-changes@rc).
 homebrew_casks:
   - &cask
-    name: gh-release-changes@rc
+    name: release-changes@rc
     ids: [homebrew]
-    binaries: [gh-release-changes]
+    binaries: [release-changes]
     repository:
       owner: specsnl
       name: homebrew-tap
@@ -63,8 +64,8 @@ homebrew_casks:
       post:
         install_steps: |
           on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/gh-release-changes"]
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/release-changes"]
           end
   - <<: *cask
-    name: gh-release-changes
+    name: release-changes
     skip_upload: auto
